@@ -2,7 +2,7 @@
 
 <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk"><img src="suite/docs/get-android.png" alt="Get it for Android" width="360"></a> <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe"><img src="suite/docs/get-windows.png" alt="Get it for Windows" width="360"></a>
 
-- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk) (282 MB, Android 7 or newer). This is *Siren City & Friends* 1.0. Version 1.1 with the new Munch Maze is next. It installs over the old *Mitchellaneous Games* app and keeps your saved games.
+- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk) (282 MB, Android 7 or newer). This is *Siren City & Friends* 1.0. Version 1.2 with Rolly Boy and the new Munch Maze is next. It installs over the old *Mitchellaneous Games* app and keeps your saved games.
 - **Windows:** [download the EXE](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe) (367 MB, one file, nothing to install). This is *Siren City & Friends* 1.1. If Windows asks, choose More info, then Run anyway.
 
 I made this for my boys. I wanted them to be able to do some math, practice reading and drive a fire truck around town. Somewhere along the way I ended up making a pool roguelike too.
@@ -38,7 +38,7 @@ You can spend the whole time driving the mail truck around if you want. If you�
 
 ![The arcade](suite/docs/arcade.png)
 
-Seven games on two floors. Each cabinet shows the family record and who holds it.
+Eight games on two floors. Each cabinet shows the family record and who holds it.
 
 - **Munch Maze** - Eat every cookie without getting caught. Pick one of three power-ups before every maze. There are 133 of them. The mazes get bigger, the monsters get faster and every fourth maze has a king. Easy lets you keep going and Hard gives you three hearts.
 - **[Blocky Blaster](suite/docs/blocky-blaster.md)** — Clear rows and columns, fit two triangles into one square and pick stickers that change the rules. Play Kids Adventure, Score Attack, Cosmic Rush or Boss Rush.
@@ -47,6 +47,7 @@ Seven games on two floors. Each cabinet shows the family record and who holds it
 - **Big Number** — Pick between adding and multiplying to reach 999,999,999 in the fewest blocks. The bigger number on the block isn’t always the better choice.
 - **Pocket Science** - It’s pool, except your chalk has to last nine tables. Try a bank shot, set up a combo or drop a portal in the middle of a shot. You pick which table comes next, and every table you clear pays for Research that stays with you. Start on Relaxed if you want to win one first.
 - **Alchemist Apprentice** - Brew potions and defend your tower for nine nights. You pick a charm after every night and spend stardust on a better tower. Find three true names and the Eclipse shows up. Full ends the run if the tower falls. Easy lets you retry the night. In No Rush, enemies only move when you do.
+- **[Rolly Boy](suite/docs/rolly-boy.md)** - You're a marble and the floor is coming up. Find the hole, bonk the bad guys and drop all the way to the center of the Earth. Just Roll is only for fun. Roll & Learn puts math and reading on the holes.
 
 ## [ABC 123 Journey](suite/docs/abc-123-journey.md)
 

@@ -38,7 +38,7 @@ func run() -> void:
 		app.open("arcade")
 		await frames(6)
 		var cards := buttons(app.screen).filter(func(b): return b.draw_more.is_valid() and b.size.y > 200)
-		check(cards.size() == 7, "seven cabinets, %d" % cards.size())
+		check(cards.size() == 8, "eight cabinets, %d" % cards.size())
 		var view := Rect2(Vector2.ZERO, root.get_visible_rect().size)
 		for b in cards: check(view.encloses(b.get_global_rect()), "a cabinet fits at %s" % z)
 		await boot()
@@ -106,14 +106,14 @@ func run() -> void:
 	check(ar.top("pocket").id == id and ar.top("pocket").s == "3 tables", "Ezra is the best, %s" % ar.top("pocket"))
 	check(not FileAccess.file_exists("user://settings.cfg"), "no loose settings")
 	# The other games are as they were
-	for q in ["blocky", "bounce", "maze", "snow"]:
+	for q in ["blocky", "bounce", "rolly", "maze", "snow"]:
 		app.open("arcade")
 		await frames(6)
 		app.screen.go(q)
 		await until(q)
 		await frames(6)
 		check(app.where == q, "%s still opens" % q)
-		check(root.content_scale_size == (Vector2i(780 if load("res://scripts/Fam.gd").PC else 540, 1170) if q in ["blocky", "bounce"] else Vector2i(1280, 720)), "%s has its own size, %s" % [q, root.content_scale_size])
+		check(root.content_scale_size == (Vector2i(780 if load("res://scripts/Fam.gd").PC else 540, 1170) if q in ["blocky", "bounce", "rolly"] else Vector2i(1280, 720)), "%s has its own size, %s" % [q, root.content_scale_size])
 		if q == "blocky": app.screen._run_action("leave", null)
 		elif q == "snow": app.screen.leave()
 		else: app.open("menu")

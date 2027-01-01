@@ -64,16 +64,13 @@ func go() -> void:
 	await wait(5)
 	check(s.pace < quick * 0.4 and s.pace > 0, "slow while a bottle is aimed, %.2f and %.2f" % [s.pace, quick])
 	f.chosen = "Spell"
-	# Somebody new stops everything
+	# Somebody new only gets a little slip, and the night goes on
 	m.set_up.met = []
-	for i in 900: if f.card == null: await wait(1)
-	check(f.card != null and f.stranger != "", "a new foe has a card")
-	clock = s.clock
-	await wait(120)
-	check(s.clock == clock, "and the night waits for it")
-	f.meet_over(true)
-	await wait(2)
-	check(f.card == null and f.stranger == "" and m.set_up.met.size() >= 1, "it closes, and comes once")
+	for i in 900: if f.tip_kind == "": await wait(1)
+	check(f.tip_kind != "", "a new foe has a slip")
+	clock = s.clock + s.held
+	await wait(30)
+	check(s.clock + s.held > clock, "and the night does not wait for it")
 	m.set_up.met = m.words.foes.keys()
 	# A lost night
 	s.hp = 1

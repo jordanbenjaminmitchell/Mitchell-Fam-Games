@@ -164,9 +164,6 @@ func fight() -> void:
 		if f.resting: await tap(f.find_children("*", "Button", true, false)[0].get_global_rect().get_center())
 		await wait(rng.randi_range(8, 18))
 		if m.where != "field" or s.phase != "siege": break
-		if f.card:
-			f.meet_over(true)
-			continue
 		if s.clock > 18 and s.deployments_left > 0 and s.turret.life <= 0:
 			await tap(spot(f, "Turret"))
 			await tap(f.px(s.PADS[1]))

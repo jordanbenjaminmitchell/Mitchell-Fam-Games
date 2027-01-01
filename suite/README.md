@@ -1,10 +1,10 @@
-# Siren City & Friends · 1.1
+# Siren City & Friends · 1.2
 
 By Mitchell Fam Games.
 
 <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk"><img src="docs/get-android.png" alt="Get it for Android" width="360"></a> <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe"><img src="docs/get-windows.png" alt="Get it for Windows" width="360"></a>
 
-- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk) (282 MB, Android 7 or newer). This is *Siren City & Friends* 1.0. Version 1.1 with the new Munch Maze is next. It installs over the old *Mitchellaneous Games* app and keeps your saved games.
+- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk) (282 MB, Android 7 or newer). This is *Siren City & Friends* 1.0. Version 1.2 with Rolly Boy and the new Munch Maze is next. It installs over the old *Mitchellaneous Games* app and keeps your saved games.
 - **Windows:** [download the EXE](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe) (367 MB, one file, nothing to install). This is *Siren City & Friends* 1.1. If Windows asks, choose More info, then Run anyway.
 
 I made this for my boys. I wanted them to be able to do some math, practice reading and drive a fire truck around town. Somewhere along the way I ended up making a pool roguelike too.
@@ -40,7 +40,7 @@ You can spend the whole time driving the mail truck around if you want. If you�
 
 ![The arcade](docs/arcade.png)
 
-Seven games on two floors. Each cabinet shows the family record and who holds it.
+Eight games on two floors. Each cabinet shows the family record and who holds it.
 
 - **Munch Maze** - Eat every cookie without getting caught. Pick one of three power-ups before every maze. There are 133 of them. The mazes get bigger, the monsters get faster and every fourth maze has a king. Easy lets you keep going and Hard gives you three hearts.
 - **[Blocky Blaster](docs/blocky-blaster.md)** — Clear rows and columns, fit two triangles into one square and pick stickers that change the rules. Play Kids Adventure, Score Attack, Cosmic Rush or Boss Rush.
@@ -49,6 +49,7 @@ Seven games on two floors. Each cabinet shows the family record and who holds it
 - **Big Number** — Pick between adding and multiplying to reach 999,999,999 in the fewest blocks. The bigger number on the block isn’t always the better choice.
 - **Pocket Science** - It’s pool, except your chalk has to last nine tables. Try a bank shot, set up a combo or drop a portal in the middle of a shot. You pick which table comes next, and every table you clear pays for Research that stays with you. Start on Relaxed if you want to win one first.
 - **Alchemist Apprentice** - Brew potions and defend your tower for nine nights. You pick a charm after every night and spend stardust on a better tower. Find three true names and the Eclipse shows up. Full ends the run if the tower falls. Easy lets you retry the night. In No Rush, enemies only move when you do.
+- **[Rolly Boy](docs/rolly-boy.md)** - You're a marble and the floor is coming up. Find the hole, bonk the bad guys and drop all the way to the center of the Earth. Just Roll is only for fun. Roll & Learn puts math and reading on the holes.
 
 ## [ABC 123 Journey](docs/abc-123-journey.md)
 
@@ -81,7 +82,7 @@ To teach the voice another name, add it to `NAMES` in `tools/names.py` and run t
 
 ## Build
 
-Open `project.godot` with Godot 4.8. ABC 123 Journey lives in `scripts`, `art` and `voice`, Siren City in `siren`, Blocky Blaster in `blocky`, Pocket Science in `pocket`, and Alchemist Apprentice in `alchemy`. `scripts/App.gd` opens and closes the games, and only one is in memory at a time.
+Open `project.godot` with Godot 4.8. ABC 123 Journey lives in `scripts`, `art` and `voice`, Siren City in `siren`, Blocky Blaster in `blocky`, Pocket Science in `pocket`, Alchemist Apprentice in `alchemy`, and Rolly Boy in `rolly`. `scripts/App.gd` opens and closes the games, and only one is in memory at a time.
 
 ```sh
 godot --headless --import
@@ -110,6 +111,7 @@ godot --headless --fixed-fps 60 --script tests/snow.gd
 godot --headless --fixed-fps 60 --script tests/maze.gd
 godot --headless --fixed-fps 60 --script tests/pocket.gd
 godot --headless --fixed-fps 60 --script tests/alchemy.gd
+godot --headless --fixed-fps 60 --script tests/rolly.gd
 godot --headless --fixed-fps 60 --script tests/regulars.gd
 godot --headless --fixed-fps 60 --script tests/about.gd
 godot --headless --fixed-fps 60 --script tests/abc.gd
@@ -124,6 +126,14 @@ godot --headless --fixed-fps 60 --script tests/test.gd
 `siren/tests`, `blocky/tests`, `pocket/tests` and `alchemy/tests` hold each game's own checks. For Android, install the matching export templates, set the Android SDK and Java paths, then export the Android preset. The Windows preset works the same way, and `FAM_PC=1 godot --headless -s tests/pc.gd` checks its keys and layout on any computer. Keep signing files outside the repository. See [credits](CREDITS.md).
 
 ## Version history
+
+**1.2:** Rolly Boy, the eighth and last arcade game.
+- **[Rolly Boy](docs/rolly-boy.md)** is a marble. The floor comes up, so find the hole and drop. 80 floors, 32 parts, 8 bosses and 9 marbles, all the way to the center of the Earth.
+- **Two ways to play.** Just Roll is only for fun. Roll & Learn puts math or reading on the holes.
+- **Alchemist Apprentice:** Mana Lance hits the closest enemy to your finger, and it keeps your mana if nobody is there. A new enemy is a small note now, and the game keeps going.
+- **Pocket Science:** the score is added up on one card. Each number dings in with a word or two under it.
+
+![Rolly Boy](docs/rolly-boy.png)
 
 **1.1:** Munch Maze is a roguelite.
 - **Pick a card before every maze.** There are 133 power-ups, and each one is a picture first: when this happens, you get that. The voice reads them too. Every 10 cookies, 2 more fly to you. When your bubble pops, the monsters run away. A duck comes along and eats cookies. They all add up until the end of the run.

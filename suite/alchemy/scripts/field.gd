@@ -38,9 +38,8 @@ var budget := 0.0             # how much longer it moves
 var tempo := 1.0              # the speed of this night
 var banner := ""              # Wave 2 of 3
 var banner_t := 0.0
-var stranger := ""            # a foe that was never met before, on a card
-var card: Control
-var card_t := 0.0
+var tip_kind := ""            # a foe that was never met before, on a little slip that stops nothing
+var tip_t := 0.0
 var combo_t := 0.0            # how long since the last one
 var flash := 0.0
 var back_drop := Node2D.new()
@@ -134,6 +133,7 @@ func press_slot(what: String) -> void:
 					if why.begins_with("Needs"): tell("Not enough mana yet")
 					elif why.begins_with("Deploy"): tell("Place your turret first")
 					elif why.begins_with("3 "): tell("Three is enough!")
+					elif why.begins_with("Recovering"): tell("Almost ready")
 					return
 			chosen = what if chosen != what else "Spell"
 			g.sounds.play("tap")
@@ -173,7 +173,7 @@ func _gui_input(e: InputEvent) -> void:
 			for q in slots: if q[0].grow(4).has_point(e.position): press_slot(q[1])
 
 func down(p: Vector2, who: int) -> void:
-	if resting or card or over >= 0: return
+	if resting or over >= 0: return
 	if Rect2(10, 8, 94, 94).has_point(p):
 		g.sounds.play("tap")
 		return rest()
@@ -185,11 +185,7 @@ func down(p: Vector2, who: int) -> void:
 
 ## On a computer: the numbers pick what is in the dock, the space bar is the light bulb, and P is a rest.
 func _unhandled_key_input(e: InputEvent) -> void:
-	if card and e.pressed and not e.echo and e.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
-		meet_over()
-		get_viewport().set_input_as_handled()
-		return
-	if not e.pressed or e.echo or resting or card or over >= 0: return
+	if not e.pressed or e.echo or resting or over >= 0: return
 	if e.keycode == KEY_SPACE: helper()
 	elif e.keycode == KEY_M: moonburst()
 	elif e.keycode == KEY_P: rest()
@@ -220,8 +216,28 @@ func place() -> void:
 		chosen = "Spell"
 		budget = 2.0
 
+## These hit one foe. A finger is wide and a foe is small, so they go to whoever is closest to the finger.
+const ONE_FOE := ["Lance", "VoidNeedle", "Chain"]
+func nearest(at: Vector2) -> Dictionary:
+	var best := {}
+	var far := INF
+	for e in s.enemies:
+		if e.hp <= 0 or e.x < 222 or e.x > 931: continue
+		var d := Vector2(e.x, e.y - TALL.get(e.kind, 60) * 0.5).distance_to(at)
+		if d < far:
+			far = d
+			best = e
+	return best
+
 func use(what: String, at: Vector2) -> void:
 	if s.phase != "siege": return
+	if what in ONE_FOE:
+		var who := nearest(at)
+		if who.is_empty():
+			waiting = {}
+			g.sounds.play("knock")
+			return tell("Wait for a foe!")
+		at = Vector2(who.x, clampf(who.y - 12, 306, 533))
 	# Close to the turret means: load it
 	if s.POTIONS.has(what) and s.turret.life > 0 and at.distance_to(s.PADS[s.turret.pad]) < 52: at = s.PADS[s.turret.pad]
 	if s.cast(what, at):
@@ -230,6 +246,7 @@ func use(what: String, at: Vector2) -> void:
 		budget = 0.9 if what == "Spell" else 1.6
 		if what != "Spell":
 			g.sounds.play("whoosh", 1.0 if s.POTIONS.has(what) else 1.3)
+			if what in ONE_FOE: fx.append({what = "lance", p = at, kind = what, t = 0.0, long = 0.42})
 			if chosen == what: chosen = "Spell"
 			make_slots()
 	elif s.cast_cooldown > 0 and what != "Spell": waiting = {what = what, at = at, t = 0.8}
@@ -243,7 +260,7 @@ func _process(d: float) -> void:
 	d = minf(d, 0.1)
 	if not resting:
 		t += d
-		if card == null: step(d)
+		step(d)
 	queue_redraw()
 
 func step(d: float) -> void:
@@ -288,7 +305,7 @@ func step(d: float) -> void:
 		old.y = lerpf(old.y, e.y, minf(1, d * 9))
 		now[e.id] = old
 	if s.phase == "siege": seen = now
-	meet()
+	meet(d)
 	if s.hp < 35 and not said.has("low"):
 		said.low = true
 		if g.sounds.quiet(): g.say(["u_low"])
@@ -309,57 +326,32 @@ func wave_on(n: int) -> void:
 	g.sounds.play("ding")
 	if g.sounds.quiet(): g.say(["u_wave%d" % n])
 
-## The first time a new kind of foe walks in, everything stops for its card.
-func meet() -> void:
-	if card or resting or over >= 0 or s.phase != "siege" or finger != -9 or chosen != "Spell": return
+## The first time a new kind of foe walks in, a little slip shows who it is and what works. Nothing stops for it.
+func meet(d: float) -> void:
+	if tip_kind != "":
+		tip_t += d
+		if tip_t > 4.0: tip_kind = ""
+		return
 	var met: Array = g.set_up.get("met", [])
 	for e in s.enemies:
 		if e.hp <= 0 or e.x > (932 if e.kind == "eclipse" else 870) or e.kind in met or not g.words.foes.has(e.kind): continue
 		met.append(e.kind)
 		g.set_up.met = met
 		g.Keep.keep_settings(g.set_up)
-		return show_card(e.kind)
+		tip_kind = e.kind
+		tip_t = 0
+		return
 
-func show_card(kind: String) -> void:
-	stranger = kind
-	card_t = t
-	g.sounds.play("sparkle")
-	g.say(["f_" + kind])
-	var help: Array = Help.answers(s, kind, true)
-	card = Control.new()
-	card.name = "Meet"
-	card.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	card.mouse_filter = MOUSE_FILTER_STOP
-	card.draw.connect(func():
-		if card == null: return  # just closed, and drawn once more
-		var c := size / 2
-		card.draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.08, 0.2, 0.5))
-		var r := Rect2(c - Vector2(430, 250), Vector2(860, 500))
-		P.panel(card, r, P.CREAM)
-		P.fit(card, "f_" + kind, r.position + Vector2(170, 240), Vector2(270, 320))
-		P.left(card, "New foe!", r.position + Vector2(340, 50), 28, P.TEAL)
-		P.left(card, g.words.foes[kind][0], r.position + Vector2(340, 98), P.size_for(g.words.foes[kind][0], 490, 50), P.RED)
-		P.para(card, g.words.foes[kind][1], Rect2(r.position + Vector2(340, 134), Vector2(490, 110)), 32)
-		if help.is_empty(): P.left(card, "Your wand works too. Keep tapping!", r.position + Vector2(340, 292), 26, P.GREY)
-		else:
-			P.left(card, "Try", r.position + Vector2(340, 292), 32, P.INK)
-			for i in help.size():
-				var at := r.position + Vector2(470 + i * 190, 290)
-				P.fit(card, "b_" + help[i], at, Vector2(92, 92))
-				P.text(card, s.POTIONS[help[i]].label, at + Vector2(0, 60), P.size_for(s.POTIONS[help[i]].label, 180, 26), P.INK))
-	add_child(card)
-	card.add_child(Key.make(Rect2(size.x / 2 + 20, size.y / 2 + 148, 330, 82), "next", "Got it!", P.GREEN, meet_over))
-	card.gui_input.connect(func(e):
-		if e is InputEventMouseButton and e.pressed: meet_over())
-
-func meet_over(sure := false) -> void:
-	# The finger that was zapping must not close it unread
-	if card == null or not sure and t - card_t < 0.7: return
-	g.sounds.play("tap")
-	g.sounds.hush()
-	card.queue_free()
-	card = null
-	stranger = ""
+func slip() -> void:
+	if tip_kind == "" or over >= 0: return
+	var help: Array = Help.answers(s, tip_kind, true)
+	var w := 118.0 + (64.0 * help.size() + 26 if help.size() else 0.0)
+	var q := clampf(minf(tip_t * 4, (4.0 - tip_t) * 4), 0, 1)
+	var r := Rect2(size.x - (w + 14) * q, 312, w, 96)
+	P.panel(self, r, Color(P.CREAM, 0.94))
+	P.fit(self, "f_" + tip_kind, r.position + Vector2(58, 46), Vector2(92, 82))
+	if help.size(): draw_colored_polygon(PackedVector2Array([r.position + Vector2(112, 34), r.position + Vector2(128, 48), r.position + Vector2(112, 62)]), P.ORANGE)
+	for i in help.size(): P.fit(self, "b_" + help[i], r.position + Vector2(162 + i * 64, 48), Vector2(58, 64))
 
 func finish() -> void:
 	over = 0.0
@@ -489,7 +481,6 @@ func clink(e: Dictionary) -> void:
 # ---------------------------------------------------------------- pausing
 func rest() -> void:
 	if over >= 0 or resting: return
-	if card: meet_over(true)
 	resting = true
 	finger = -9
 	aim = Vector2.INF
@@ -601,6 +592,7 @@ func _draw() -> void:
 	aiming()
 	hud()
 	combo_words()
+	slip()
 	dock()
 	if note_t > 0 and over < 0: P.text(self, note, Vector2(size.x / 2, 152), 34, P.INK, true)
 	elif chosen != "Spell" and over < 0: P.text(self, about(), Vector2(size.x / 2, 152), P.size_for(about(), size.x - 760, 28, 20), P.INK, true)
@@ -798,6 +790,14 @@ func effect(f: Dictionary) -> void:
 			P.fit(self, "g_steam", c, Vector2.ONE * (50 + 40 * q) * k * 0.8, Color(1, 1, 1, 0.85 * (1 - q)))
 			P.fit(self, "g_coin", c - Vector2(0, 50 * q * k), Vector2.ONE * 19 * k, Color(1, 1, 1, 1 - q * q))
 		"puff": P.fit(self, "g_steam", c, Vector2.ONE * f.r * 2 * k * (0.6 + q * 0.6), Color(0.86, 0.8, 1, 0.9 * (1 - q)))
+		"lance":
+			# A long bright spear from the wand, and a burst where it lands
+			var from := px(s.ORIGIN)
+			var tip := from.lerp(c, minf(1, q * 4))
+			var fade := 1 - maxf(0, q - 0.25) / 0.75
+			draw_line(from, tip, Color(tint(f.kind), 0.85 * fade), 16 * k * fade + 2, true)
+			draw_line(from, tip, Color(P.CREAM, fade), 7 * k * fade + 1, true)
+			if q > 0.25: draw_colored_polygon(P.star_points(c, (30 + 42 * q) * k, 0.5, 9, q * 2), Color(tint(f.kind).lightened(0.25), fade))
 		"bolt": draw_line(px(f.from), c, Color(tint(f.kind).lightened(0.3), 1 - q), 6 * (1 - q) + 2, true)
 		"ring":
 			for i in 3: P.ring(self, c, size.x * (q - i * 0.07), Color([P.CREAM, P.GOLD, Color("b895ff")][i], 0.9 * (1 - q)), 26 * (1 - q) + 4)
@@ -835,6 +835,14 @@ func aiming() -> void:
 		c = px(s.PADS[s.turret.pad])
 		P.ring(self, c - Vector2(0, 20 * k), 44 * k, P.GOLD, 8)
 		P.text(self, "Load it!", c - Vector2(0, 84 * k), 34, P.INK, true)
+		return
+	if chosen in ONE_FOE:
+		# It shows who it is going to hit
+		var who := nearest(aim)
+		if who.is_empty(): return
+		c = px(Vector2(who.x, who.y - TALL.get(who.kind, 60) * 0.4))
+		P.ring(self, c, 46 * k, tint(chosen), 8)
+		draw_line(px(s.ORIGIN), c, Color(P.CREAM, 0.7), 5, true)
 		return
 	var r: float = s.POTIONS[chosen].radius + s.bonuses.get("potion_radius", 0) if s.POTIONS.has(chosen) else maxf(34.0, s.Magic.aim_preview(chosen).get("radius", 60))
 	var n := 0

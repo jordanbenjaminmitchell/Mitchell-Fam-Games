@@ -3,10 +3,12 @@ extends Control
 const Fam := preload("res://scripts/Fam.gd")
 const Bounce := preload("res://scripts/Bounce.gd")
 const App := preload("res://scripts/App.gd")
+const RollyPic := preload("res://scripts/RollyPic.gd")
+const RollyKit := preload("res://rolly/Kit.gd")
 ## what it opens, the name on two lines, colors, and the picture on its screen
-const GAMES := [["maze", ["Munch", "Maze"], "3f7a45", "ar_maze"], ["blocky", ["Blocky", "Blaster"], "c08a52", "ar_blocky"], ["bounce", ["Moon", "Bounce"], "3b3f7d", "ar_bounce"], ["snow", ["Snowball", "Fight"], "6fb0cf", "ar_snow"], ["big", ["Big", "Number"], "d9692a", "ar_big"], ["pocket", ["Pocket", "Science"], "6b3d22", "ar_pocket"], ["alchemy", ["Alchemist", "Apprentice"], "5a4a78", "ar_alchemy"]]
+const GAMES := [["maze", ["Munch", "Maze"], "3f7a45", "ar_maze"], ["blocky", ["Blocky", "Blaster"], "c08a52", "ar_blocky"], ["bounce", ["Moon", "Bounce"], "3b3f7d", "ar_bounce"], ["snow", ["Snowball", "Fight"], "6fb0cf", "ar_snow"], ["big", ["Big", "Number"], "d9692a", "ar_big"], ["pocket", ["Pocket", "Science"], "6b3d22", "ar_pocket"], ["alchemy", ["Alchemist", "Apprentice"], "5a4a78", "ar_alchemy"], ["rolly", ["Rolly", "Boy"], "a8482c", "ar_rolly"]]
 ## The sign of each cabinet, its letters, and the shelf with the controls
-const LOOKS := {maze = ["f3e2bd", "2f6136", "28542f"], blocky = ["f0d3a0", "7a4a22", "8a5a30"], bounce = ["f6ecc8", "3b3f7d", "2a2d5e"], snow = ["f7fbfd", "3a7fa3", "4a8fb0"], big = ["fbf3e0", "b0476a", "a84a18"], pocket = ["1f7a55", "fbf3e0", "4a2815"], alchemy = ["efe2c4", "5a3a7d", "3d3158"]}
+const LOOKS := {maze = ["f3e2bd", "2f6136", "28542f"], blocky = ["f0d3a0", "7a4a22", "8a5a30"], bounce = ["f6ecc8", "3b3f7d", "2a2d5e"], snow = ["f7fbfd", "3a7fa3", "4a8fb0"], big = ["fbf3e0", "b0476a", "a84a18"], pocket = ["1f7a55", "fbf3e0", "4a2815"], alchemy = ["efe2c4", "5a3a7d", "3d3158"], rolly = ["fbf3e0", "1f7377", "4a1f1a"]}
 var main
 var app
 var t := 0.0
@@ -52,6 +54,12 @@ static func score(what: String, id: int) -> Array:
 				var n := 0
 				for q in d.best: if q is float or q is int: n = maxi(n, int(q))
 				if n > 0: return [n, Bounce.commas(n)]
+		"rolly":
+			# Whoever reached the center in the fewest drops. Until then, how deep they came
+			var few: int = c.get_value("rolly", "drops", 0)
+			if few > 0: return [21000000 + 1000 - few, "%d drops" % few]
+			var f: int = c.get_value("rolly", "floor", 0)
+			if f > 0: return [int(RollyKit.depth(f)), RollyKit.sign_(RollyKit.depth(f))]
 		"pocket":
 			# Tables cleared count first, then the best shot
 			var f := ConfigFile.new()
@@ -144,6 +152,7 @@ func cabinet(q: Btn, c: Vector2, g: Array, w: float, h: float) -> void:
 	q.draw_colored_polygon(PackedVector2Array([Vector2(8, y - 27), Vector2(cw - 6, y - 27), Vector2(cw, y + 27), Vector2(2, y + 27)]), Color(look[2]))
 	controls(q, g[0], cw, y, move)
 	q.draw_set_transform(Vector2(0, dip))
+	q.set_meta("dip", dip)
 	topper(q, g[0], w, move)
 	var r := Rect2(cw + 14, y - low / 2 + 2, w - cw - 26, low - 4)
 	Art.panel(q, r, Art.CREAM, 0, 0, false)
@@ -183,6 +192,20 @@ func pool_ball(q: Btn, p: Vector2, r: float, n: int) -> void:
 ## What the cabinet is made of.
 func body(q: Btn, what: String, w: float, h: float, m: float) -> void:
 	match what:
+		"rolly":
+			# The layers of the Earth, from the grass down to the glowing core
+			var deep := [[0.0, "5f9f57"], [0.07, "8a5a3a"], [0.27, "6d5a66"], [0.47, "a8482c"], [0.66, "d9692a"], [0.83, "f2c14e"]]
+			for i in deep.size():
+				var band := PackedVector2Array()
+				var low := h - 19.0
+				for k in 15: band.append(Vector2(7 + k * (w - 14) / 14, 8 + deep[i][0] * (h - 20) + (0.0 if i == 0 else sin(k * 2.3 + i * 1.7) * 4)))
+				band.append_array([Vector2(w - 9, low), Vector2(w * 0.5, low + 4), Vector2(9, low)])
+				q.draw_colored_polygon(band, Color(deep[i][1]))
+			# Stones in the soil, and sparks that rise out of the core
+			for i in 8: blob(q, Vector2(10 if i % 2 else w - 10, h * (0.13 + i * 0.045)), 4 + i % 3, Color(["a97a52", "8d7a88"][int(i > 3)]), 7, false)
+			for i in 8:
+				var f := fmod(i * 0.37 + m * 0.16, 1.0)
+				q.draw_circle(Vector2((9 if i % 2 else w - 9) + sin(m * 1.5 + i * 2) * 3, h - 18 - f * h * 0.45), 3.4 * (1 - f * 0.7), Color("ffe9a8", 1 - f), true, -1, true)
 		"alchemy":
 			# The stones of the tower, with a window that glows
 			for y in 11: for x in 2:
@@ -246,6 +269,15 @@ func flask(q: Btn, foot: Vector2, k: float, c: Color, m: float) -> void:
 func frame(q: Btn, what: String, s: Rect2, m: float) -> void:
 	var o := s.grow(5)
 	match what:
+		"rolly":
+			# A floor with a hole in it, and a little marble that looks for the hole
+			var x0 := o.position.x
+			var f := fmod(m * 0.3 + 0.35, 1.0)
+			var hole := o.size.x * 0.72
+			q.draw_rect(Rect2(x0, o.position.y - 3, hole - 11, 7), Color("f2c14e"))
+			q.draw_rect(Rect2(x0 + hole + 11, o.position.y - 3, o.size.x - hole - 11, 7), Color("f2c14e"))
+			var run := minf(f / 0.8, 1)
+			q.draw_circle(Vector2(x0 + 8 + (hole - 8) * run, o.position.y - 9 + maxf(0, f - 0.8) * 90), 6 * (1 - smoothstep(0.92, 1.0, f)), Color("fbf3e0"), true, -1, true)
 		"alchemy": for i in 7:
 			var a := Vector2(o.position.x + 8 + i * (o.size.x - 16) / 6, o.position.y)
 			if i == 3:
@@ -273,6 +305,19 @@ func frame(q: Btn, what: String, s: Rect2, m: float) -> void:
 func controls(q: Btn, what: String, w: float, y: float, m: float) -> void:
 	var tilt := sin(m * 2.2 + w) * 9
 	match what:
+		"rolly":
+			# A trackball, and the big button that smashes through a floor
+			var p := Vector2(w * 0.33, y)
+			blob(q, p, 24, Color("2a1210"), 20, false)
+			blob(q, p, 19, Color("f2c14e"), 18, false)
+			for i in 3:
+				var a := fmod(m * 1.1 + i / 3.0, 1.0) * 2 - 1
+				q.draw_circle(p + Vector2(a * 15, sin(i * 2.0) * 7), 4.5 * sqrt(maxf(0.02, 1 - a * a)), Color("d9692a"), true, -1, true)
+			q.draw_arc(p, 14, PI * 1.1, PI * 1.45, 8, Color(1, 1, 1, 0.8), 3, true)
+			var push := 4.0 if fmod(m, 2.2) < 0.25 else 0.0
+			blob(q, Vector2(w * 0.74, y + 6), 18, Color("7a241a"), 16)
+			blob(q, Vector2(w * 0.74, y - 2 + push), 17, Color("d9432d"), 16, false)
+			q.draw_arc(Vector2(w * 0.74, y - 2 + push), 11, PI * 1.1, PI * 1.5, 8, Color(1, 1, 1, 0.55), 3, true)
 		"alchemy":
 			for i in 3: flask(q, Vector2(w * (0.22 + i * 0.28), y + 20 - (3 if int(m * 1.4) % 3 == i else 0)), 0.95, Color(["d9562d", "3f86c0", "5a9f4c"][i]), m + i)
 		"maze":
@@ -329,6 +374,32 @@ func stick(q: Btn, p: Vector2, tilt: float, c: Color) -> void:
 func topper(q: Btn, what: String, w: float, m: float) -> void:
 	var c := Vector2(w / 2, 6)
 	match what:
+		"rolly":
+			# Rolly Boy rolls over the grass, drops into the hole, and pops out of the other one
+			var a := w * 0.2
+			var b := w * 0.8
+			var f := fmod(m * 0.22 + 0.5, 1.0)
+			var run := smoothstep(0.14, 0.84, f)
+			var big := 31.0
+			var p := Vector2(lerpf(a, b, run), -big - 6)
+			for x in [a, b]:
+				q.draw_set_transform(Vector2(x, q.get_meta("dip", 0.0) - 8), 0, Vector2(1, 0.26))
+				q.draw_circle(Vector2.ZERO, 40, Color("2a1210"), true, -1, true)
+			q.draw_set_transform(Vector2(0, q.get_meta("dip", 0.0)))
+			# He gets small on his way in and out of a hole, so he never covers the sign
+			var small := 1.0
+			if f < 0.14:
+				small = smoothstep(0.0, 0.6, f / 0.14)
+				p.y = lerpf(-4, p.y, small) - 24 * sin(f / 0.14 * PI)
+			elif f > 0.84:
+				small = 1 - smoothstep(0.1, 0.9, (f - 0.84) / 0.16)
+				p.y = lerpf(-4, p.y, small)
+			if small > 0.06: RollyPic.boy(q, p, big * small, run * (b - a) / big, Vector2(1 if run < 0.96 else 0, 0.5 if f > 0.8 else 0.0), 0.0, f < 0.84)
+			# The front of the grass hides him while he is in a hole
+			var grass := PackedVector2Array()
+			for k in 31: grass.append(Vector2(-4 + k * (w + 8) / 30.0, -3 - (6 if k % 2 else 0)))
+			for k in range(10, -1, -1): grass.append(Vector2(-4 + k * (w + 8) / 10.0, 8 + (k % 2) * 4))
+			q.draw_colored_polygon(grass, Color("5f9f57"))
 		"alchemy":
 			# A cone roof, and a big flask that steams in front of it
 			q.draw_colored_polygon(PackedVector2Array([Vector2(-4, 14), Vector2(w * 0.5, -50), Vector2(w + 4, 14)]), Color("a8456b"))

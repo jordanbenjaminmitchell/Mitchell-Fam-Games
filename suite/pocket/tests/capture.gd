@@ -63,7 +63,8 @@ func _go() -> void:
 			var ctx: Dictionary = game._shot_ctx()
 			ctx["events"] = [{"type": "ball", "a": 0, "b": 3}, {"type": "pocket", "a": 3, "pocket": 0, "rails": 0, "at": Vector2.ZERO}]
 			var res: Dictionary = Scorer.score(ctx)
-			game._apply_tally_line(res.lines[0], 1)
+			game.result = res
+			game._apply_tally_line(res.lines[0], 0)
 			await _frames(int(OS.get_environment("PS_EQ_FRAMES")) if OS.get_environment("PS_EQ_FRAMES") != "" else 75)
 		"board":
 			# Any board as the first table: PS_BOARD=hypotenuse and so on.

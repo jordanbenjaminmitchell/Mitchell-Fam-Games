@@ -331,17 +331,6 @@ func _hide_bet_zoom() -> void:
 	bet_zoom = null
 
 
-## The first ball a player ever sinks gets its score broken down, step by step.
-func _explain_first_score(l: Dictionary) -> void:
-	if not meta.first_time("score_explained"):
-		return
-	var text := "%s: worth %s (10 + twice its number) × Chain %s (this shot: ×1, +0.5 per ball already sunk) × Heat %s (this table: +0.5× per scoring shot) = %d points." % [
-		l.label, _fmt(l.value), _fmt(l.chain), _fmt(l.heat), int(l.points)]
-	if float(l.x) != 1.0:
-		text += " Bonuses such as the hot pocket or Elements multiplied it by %s." % _fmt(l.x)
-	term_tip.show_text("How that ball scored", text, view.base_position + Vector2(TableLayout.W * 0.5, 60.0) * TABLE_SCALE, 12.0)
-
-
 ## ================================================================ ball info on hover
 ## Resting the pointer (or a thumb) on a special, imbued or 8-ball says what it does.
 var hover_ball := -1
@@ -2480,9 +2469,11 @@ func _update_tally(delta: float) -> void:
 			tally_timer = 0.55
 			var total: int = result.total
 			var penalty: int = result.penalty
-			lbl_line.text = "Shot total: %d" % total
+			lbl_line.text = ""
+			if lines.size() > 1:
+				score_eq.total(total, fast)
 			if penalty > 0:
-				lbl_line.text += "\nThe 8 sank: -%d" % penalty
+				lbl_line.text = "The 8 sank: -%d" % penalty
 				view.popup(Vector2(TableLayout.W * 0.5, TableLayout.H * 0.38), "-%d" % penalty, Color(1.0, 0.4, 0.35), 34, 1.6)
 				sfx.play("bad", 0.7)
 			if result.money > 0:
@@ -2490,12 +2481,10 @@ func _update_tally(delta: float) -> void:
 				sfx.play("coin", 0.6)
 			sfx.play("score", 0.8, 1.0 + minf(0.5, total / 4000.0))
 			var mid := Vector2(TableLayout.W * 0.5, TableLayout.H * 0.5)
-			var size := int(clampf(30.0 + sqrt(total) * 0.9, 30.0, 80.0))
-			view.popup(mid, "+%d" % total, Color(1.0, 0.85, 0.35), size, 1.6)
 			view.add_shake(clampf(total / 120.0, 1.0, 9.0))
 			view.punch(clampf(total / 20000.0, 0.008, 0.03))
 			if total * 2 >= run.target():
-				view.popup(mid + Vector2(0, 62), "HUGE SHOT!", Color(1.0, 0.5, 0.3), 30, 1.5)
+				view.popup(Vector2(mid.x, TableLayout.H * 0.9), "HUGE SHOT!", Color(1.0, 0.5, 0.3), 30, 1.5)
 				view.burst(mid, Color(1.0, 0.75, 0.3), 60, 420)
 				sfx.play("clear", 0.45, 1.3)
 			_animate_score(run.score, maxi(0, run.score + total - penalty))
@@ -2507,49 +2496,18 @@ func _update_tally(delta: float) -> void:
 
 
 func _apply_tally_line(l: Dictionary, i: int) -> void:
-	if i == 0:
-		_explain_first_score(l)
 	_set_meters(l.chain, run.heat)
-	var pk: int = int(l.pocket)
-	var at := Vector2(TableLayout.W * 0.5, TableLayout.H * 0.5)
-	if pk >= 0 and pk < layout.pockets.size():
-		at = layout.pockets[pk].pos + _inward(pk) * 90.0
-	var big: bool = float(l.x) > 1.0
 	var steps: Array = l.get("steps", [])
 	var vt := view.get_global_transform()
 	score_eq.bounds = Rect2(_eq_point(vt * Vector2.ZERO), _eq_point(vt * Vector2(TableLayout.W, TableLayout.H)) - _eq_point(vt * Vector2.ZERO))
-	score_eq.play(steps, int(l.points), _eq_point(view.get_global_transform() * at), _eq_sources(pk), fast)
-	var sum := "%s × Chain %s × Heat %s" % [_fmt(l.value), _fmt(l.chain), _fmt(l.heat)]
-	if big:
-		sum += " × %s" % _fmt(l.x)
-	lbl_line.text = "%s: %s = %d" % [l.label, sum, l.points]
-	if not (l.tags as Array).is_empty():
-		lbl_line.text += "\n" + ", ".join(l.tags)
+	# The card on the table says it all, so there is no sentence next to it
+	score_eq.play(steps, int(l.points), i == 0, i == (result.lines as Array).size() - 1, fast)
+	lbl_line.text = ""
 
 
 ## A point in global canvas space, in the score equation's own space.
 func _eq_point(g: Vector2) -> Vector2:
 	return score_eq.get_global_transform().affine_inverse() * g
-
-
-## Where each kind of score piece flies in from: the ball's pocket, the Perk card
-## that gave it, the Chain or Heat meter, the hot pocket, the table, the item bar.
-func _eq_sources(pocket: int) -> Dictionary:
-	var vt := view.get_global_transform()
-	var d := {}
-	var pk_pos := Vector2(TableLayout.W * 0.5, TableLayout.H * 0.5)
-	if pocket >= 0 and pocket < layout.pockets.size():
-		pk_pos = layout.pockets[pocket].pos
-	d["ball"] = _eq_point(vt * pk_pos)
-	d["table"] = _eq_point(vt * Vector2(TableLayout.W * 0.5, 0))
-	d["chain"] = _eq_point(lbl_chain.get_global_rect().get_center())
-	d["heat"] = _eq_point(lbl_heat.get_global_rect().get_center())
-	d["item"] = _eq_point(item_bar.get_global_rect().get_center()) if item_bar else d.ball
-	d["hot"] = _eq_point(vt * layout.pockets[run.hot_pocket].pos) if run.hot_pocket >= 0 and run.hot_pocket < layout.pockets.size() else d.ball
-	for c in perk_row.get_children():
-		if c.has_meta("perk_id"):
-			d["perk:" + str(c.get_meta("perk_id"))] = _eq_point((c as Control).get_global_rect().get_center())
-	return d
 
 
 ## Where on the table a sound happens, as a stereo pan from -1 (left) to 1 (right).

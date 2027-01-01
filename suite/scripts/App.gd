@@ -10,6 +10,7 @@ static func guest(game: String) -> Dictionary:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(GUESTS[game]))
 	return d if d is Dictionary and ResourceLoader.exists(d.get("scene", "")) else {}
 const Fam := preload("res://scripts/Fam.gd")
+const UPRIGHT := ["blocky", "bounce", "rolly"]
 const WIDE := Vector2i(1280, 720)
 const TALL := Vector2i(540, 1170)
 const PAGE := Vector2i(780, 1170)   # the same on a computer, where there is more room at the sides
@@ -97,6 +98,11 @@ func open(name: String, data := {}) -> void:
 			leave_game()
 			set_up("bounce")
 			show_screen("bounce", load("res://scripts/Bounce.gd").new())
+		"rolly":
+			# So does this one
+			leave_game()
+			set_up("rolly")
+			show_screen("rolly", load("res://rolly/Rolly.gd").new())
 		"arcade", "maze":
 			leave_game()
 			show_screen(name, load("res://scripts/%s.gd" % {arcade = "Arcade", maze = "Maze"}[name]).new())
@@ -323,7 +329,7 @@ func close_note() -> void:
 ## Every game was drawn for its own kind of screen.
 func set_up(game: String) -> void:
 	var win := get_window()
-	var tall := game in ["blocky", "bounce"]
+	var tall := game in UPRIGHT
 	shape = game
 	win.content_scale_size = TALL if tall else WIDE
 	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
@@ -342,8 +348,8 @@ func set_up(game: String) -> void:
 
 func fit_window() -> void:
 	fit_town()
-	# On a computer the screen lies flat, so the two upright games are a tall page in the middle of it
-	if not PC or not shape in ["blocky", "bounce"]: return
+	# On a computer the screen lies flat, so the upright games are a tall page in the middle of it
+	if not PC or not shape in UPRIGHT: return
 	var win := get_window()
 	var flat := win.size.x * 4 > win.size.y * 3
 	var page := PAGE if flat else TALL
@@ -373,7 +379,7 @@ func leave_game() -> void:
 	if where == "siren":
 		VoiceManager.stop()
 		MusicManager.leave()
-	if where in GAMES or where in GUESTS or shape == "bounce": set_up("numbers")
+	if where in GAMES or where in GUESTS or shape in ["bounce", "rolly"]: set_up("numbers")
 	Sound.come_back()
 
 func _notification(what: int) -> void:
@@ -398,6 +404,7 @@ func _notification(what: int) -> void:
 		"work": open.call_deferred("fair" if screen.kind in Season.ALL else "town")
 		"room", "fair": open.call_deferred("town")
 		"music", "color": if not screen.step_back(): open.call_deferred("menu")
+		"rolly": if not screen.step_back(): open.call_deferred("menu")
 		"welcome": if PC: screen.back.call_deferred()
 		"maze" when screen.page != "": screen.show_page.call_deferred("")
 		"town" when PC and screen.state != "walk" and screen.state != "gift":

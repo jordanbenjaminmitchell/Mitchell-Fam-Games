@@ -433,6 +433,23 @@ L.update(mz_pick="Pick a card!", mz_king="Here comes the king! Get a star, and b
   mz_zoom="Zoom! The rocket is so fast!", mz_bell="Ding dong! All the monsters go home!", mz_jam="Sticky jam! The monsters are slow!", mz_ghost="Boo! Nobody can see you!", mz_coin="Treasure! Double points!", mz_rainbow="A rainbow! Three powers at once!",
   ui_take_it="Take it!", ui_pick_a_card="Pick a card!", ui_keep_munching="Keep munching!", ui_the_end="The end", ui_my_cards="My cards", ui_keep_going="Keep going")
 for _k, _c in json.loads((pathlib.Path(__file__).parents[1] / "data/munch.json").read_text()).items(): L.setdefault("ui_" + _re.sub(r"[^a-z0-9]+", "_", _c["name"].lower()).strip("_"), _c["name"])
+# Rolly Boy (rolly/Kit.gd): what is said, the parts and powers, the puzzles, and two halves of every sum
+_kit = (pathlib.Path(__file__).parents[1] / "rolly/Kit.gd").read_text()
+def _ui(s): L.setdefault("ui_" + _re.sub("[^a-z0-9]+", "_", s.lower().replace("'", "")).strip("_"), s.replace("&", "and"))
+L.update(_re.findall(r'(rb_\w+) = "([^"]+)"', _kit.split("const SAY :=")[1].split("## Words on buttons")[0]))
+for _q in _re.findall(r'"([^"]+)"', _kit.split("const SHOWN :=")[1].split("\n")[0]): _ui(_q)
+for _n, _s in _re.findall(r'\["\w+", \d, "([^"]+)", "([^"]+)"\]', _kit.split("const PARTS :=")[1].split("## Four parts")[0]) + _re.findall(r'\["([^"]+)", "([^"]+)"\]', _kit.split("const BIG :=")[1].split("## Two parts")[0]): _ui(_n); _ui(f"{_n}. {_s}.")
+for _n, _s in _re.findall(r'\["\w+", "([^"]+)", "([^"]+)"\]', _kit.split("const TRACKS :=")[1].split("\n")[0]): _ui(f"{_n}. {_s}.")
+for _n, _s in _re.findall(r'\["\w+", "([^"]+)", "\w*", "([^"]*)"\]', _kit.split("const MARBLES :=")[1].split("const BOSSES")[0]):
+    _ui(_n)
+    if _s: _ui(_s)
+_ui("Easy"); _ui("Settings")
+for _w in ("base", "baseball", "birdhouse", "board", "giraffe", "raincoat", "sailboat", "sandcastle"): _ui(_w)
+for _s in ("meaning", "story"):
+    for _i, _q in enumerate(_re.findall(r'\["([^"]+\?)", "\w+", "\w+"\]', _kit.split("const ASKS")[1].split(f"{_s} = [")[1].split("]]")[0] + "]")): L[f"rbq_{_s}_{_i}"] = _q
+for _n in range(0, 101):
+    L[f"rbp_{_n}"] = f"{num(_n).capitalize()} plus,"; L[f"rbm_{_n}"] = f"{num(_n).capitalize()} take away,"
+    L.setdefault(f"pl_{_n}", f"plus {num(_n)}?"); L.setdefault(f"mi_{_n}", f"take away {num(_n)}?")
 # What every setting does (scripts/Hints.gd)
 for _k, _t in _re.findall(r'^\t(\w+) = "([^"]+)"', (pathlib.Path(__file__).parents[1] / "scripts/Hints.gd").read_text(), _re.M): L["ht_" + _k] = _t
 # Where a name goes when it is a recording of its own (scripts/Sound.gd)

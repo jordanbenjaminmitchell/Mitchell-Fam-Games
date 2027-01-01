@@ -80,7 +80,6 @@ func play(frames: int, tell := false) -> void:
 	for i in 4000:
 		await process_frame
 		var p = m.page
-		if p.card: p.meet_over(true)
 		if m.where != "field" or m.sim.phase != "siege": return
 		var foes: Array = m.sim.enemies.filter(func(e): return e.hp > 0 and e.x < 920)
 		if foes.size() and i % 14 == 0:

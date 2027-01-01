@@ -99,14 +99,6 @@ func run() -> void:
 	var limit := 60 * 400
 	while g.where == "field" and limit > 0:
 		limit -= 10
-		if g.page.card:
-			# Somebody new: the card waits for a tap
-			await frames(50)
-			var kind: String = g.page.stranger
-			await tap(g.page.card.get_children()[0].get_global_rect().get_center())
-			await frames(2)
-			check(g.where != "field" or g.page.stranger != kind, "the card closes, " + kind)
-			continue
 		if g.page.resting: await tap(g.page.find_children("*", "Button", true, false)[0].get_global_rect().get_center())
 		var foes: Array = s.enemies.filter(func(e): return e.hp > 0 and e.x > 222 and e.x < 925)
 		if not foes.is_empty():

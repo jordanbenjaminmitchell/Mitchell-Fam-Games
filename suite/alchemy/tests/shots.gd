@@ -84,12 +84,6 @@ func go() -> void:
 		await process_frame
 		if m.where != "field" or m.page.get_script() == null or not m.page.has_method("meet"): break
 		f = m.page
-		if f.card:
-			await wait(12)
-			await snap("13meet_" + f.stranger)
-			f.meet_over(true)
-			await wait(4)
-			continue
 		if i % 14 == 0 and f.s.enemies.size():
 			var e = f.s.enemies[0]
 			for q in f.s.enemies: if q.x < e.x: e = q
