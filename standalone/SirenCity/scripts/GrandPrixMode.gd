@@ -3,7 +3,7 @@ extends Node3D
 ## Siren City 4.0 — Milestone 1: Siren Grand Prix Core Racing Engine
 ## Supports all 21 existing vehicles with unique stats & signature passives,
 ## spline track circuits, checkered Start/Finish arch, glowing boost pads,
-## spinning track stars, 5 AI rival racers with kid-friendly rubber-banding,
+## spinning track stars, 5 rival racers with kid-friendly rubber-banding,
 ## Little Driver Assist vs Pro Cup, and full real-time standings!
 
 const RacerAIScript = preload("res://scripts/RacerAI.gd")
@@ -468,7 +468,7 @@ func start_race(v_type: String, track_idx: int = 0, force_forecast_id: String = 
 	car.show()
 	car.reset_physics_interpolation()
 
-	# Spawn 5 Distinct AI Rivals on the Starting Grid! (Race 3 = Mid-Boss Duel, Race 6 = Final Boss Showdown!)
+	# Spawn 5 Distinct Rivals on the Starting Grid! (Race 3 = Mid-Boss Duel, Race 6 = Final Boss Showdown!)
 	active_boss = pick_boss_for_race(cup_race_num, force_boss_id)
 	boss_racer = null
 	boss_defeated_this_race = false
@@ -1528,7 +1528,7 @@ func tick(dt: float, clock: float) -> void:
 		if not consumed and str(tr["kind"]) == "soap_suds" and bool(mods.get("suds_speed_self", false)) and player_boost_t <= 0.0:
 			if Vector2(tr_pos.x - cp.x, tr_pos.z - cp.z).length() < tr_rad:
 				trigger_player_boost(1.2, "🧼 SUDSY SLIPSTREAM!")
-		# Check Player vs AI-dropped Cones (respects Bulldozer smash, Excavator scoop, Hovering helicopters, Jump & Rainbow Shield!)
+		# Check Player vs rival-dropped Cones (respects Bulldozer smash, Excavator scoop, Hovering helicopters, Jump & Rainbow Shield!)
 		if not consumed and str(tr["owner"]) != "player" and not car.flight and car.jumping <= 0.0:
 			if Vector2(tr_pos.x - cp.x, tr_pos.z - cp.z).length() < tr_rad:
 				var pid_t: String = str(player_profile.get("passive_id", ""))
@@ -1571,7 +1571,7 @@ func tick(dt: float, clock: float) -> void:
 			boss_hazard_cd = float(active_boss.get("hazard_cd", 4.5)) + (1.8 if assist_mode else 0.0)
 			_trigger_boss_hazard()
 
-	# Playful AI Item Drops (gentle in Little Driver Assist!)
+	# Rival item drops (gentle in Little Driver Assist!)
 	ai_item_cd -= dt
 	if state == "racing" and ai_item_cd <= 0.0 and not rivals.is_empty():
 		ai_item_cd = 7.5 if assist_mode else 4.2
@@ -1581,13 +1581,13 @@ func tick(dt: float, clock: float) -> void:
 		else:
 			_spawn_trap("bouncy_cone", rv_ai.position - Vector3(sin(rv_ai.rotation.y), 0, cos(rv_ai.rotation.y)) * 3.0, "ai")
 
-	# Tick All 5 AI Rivals + Bumper & Slipstream Passives!
+	# Tick All 5 Rivals + Bumper & Slipstream Passives!
 	var p_score: float = get_player_progress_score()
 	var drafting: bool = false
 	var tp_ai = (game.dino_world if is_dino_track else (game.moon_world if is_moon_track else game.zones)) if game else null
 	for ai in rivals:
 		ai.tick(dt, clock, race_time, p_score, assist_mode, tp_ai)
-		# AI hits Boost Pads too!
+		# Rivals use boost pads too.
 		for bp in boost_pads:
 			if Vector2(ai.position.x - bp["pos"].x, ai.position.z - bp["pos"].z).length() < 2.8:
 				ai.apply_boost(1.1)
