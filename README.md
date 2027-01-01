@@ -1,12 +1,13 @@
 # Mitchell Fam Games
 
+<a href="https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.apk"><img src="suite/docs/get-android.png" alt="Get it for Android" width="360"></a> <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe"><img src="suite/docs/get-windows.png" alt="Get it for Windows" width="360"></a>
+
+- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.apk) (268 MB, Android 7 or newer). This one is still 2.21.0, under the old name *Mitchellaneous Games*. The 3.0.0 APK is next.
+- **Windows:** [download the EXE](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe) (367 MB, one file, nothing to install). This is *Siren City & Friends* 3.0.0. If Windows asks, choose More info, then Run anyway.
+
 I made this for my boys. I wanted them to be able to do some math, practice reading and drive a fire truck around town. Somewhere along the way I ended up making a pool roguelike too.
 
 Everything works offline. No ads, accounts, tracking or in-app purchases.
-
-**[Android APK](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.apk)** · **[Windows download](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.exe)**
-
-The app is called *Siren City & Friends* now. These downloads are still version 2.21.0 under the old name, *Mitchellaneous Games*, until the 3.0.0 build is up. The code here is 3.0.0.
 
 ## Siren City and Friends
 
@@ -74,4 +75,4 @@ Open [suite/project.godot](suite/project.godot) in Godot 4.8. The [build guide](
 
 The standalone versions have their own folders. [Siren City](standalone/SirenCity/) includes Siren Grand Prix. [Blocky Blaster](standalone/BlockyBlaster/) opens straight into the puzzle game.
 
-The [original revisions](SOURCES.txt) are where the folders started. New updates to the app happen here, in `suite`. The downloads above still come from the original release branch in NumberRun.
+The [original revisions](SOURCES.txt) are where the folders started. New updates to the app happen here, in `suite`. The Windows download lives in the `apk` branch.
