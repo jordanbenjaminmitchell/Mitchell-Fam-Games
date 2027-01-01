@@ -1,0 +1,4 @@
+suite NumberRun 6d2b19113d56af4b22390208af52977eefe31591
+standalone/SirenCity SirenCity 30599cf1524a949f634a45da79bb406c012570fa
+standalone/BlockyBlaster BlockyBlaster ec2e415a8af9274b915d5510d2562251f3a48e92
+standalone/pocket-science pocket-science 3cc33916738a0e1768d4eac879bfb218750fc2b7
