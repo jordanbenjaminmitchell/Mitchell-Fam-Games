@@ -1,6 +1,8 @@
 # Blocky Blaster
 
-Fit pieces together to clear rows and columns. Two triangles can share a square, and a well-placed piece can clear several lines at once. Finish a board and you get to pick a sticker that changes how you play.
+My favorite trick is fitting two triangles into one square to clear a row and a column on the same turn. Finish a board and you get to pick a sticker that changes how you play.
+
+[Back to the family games](../README.md)
 
 ## How to play
 
