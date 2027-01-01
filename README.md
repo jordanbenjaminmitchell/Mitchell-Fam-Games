@@ -2,4 +2,4 @@
 
 **Siren City & Friends 1.3 for Android:** [SirenCityAndFriends.apk](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk)
 
-**Siren City & Friends 1.2 for Windows:** [SirenCityAndFriends.exe](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe)
+**Siren City & Friends 1.3 for Windows:** [SirenCityAndFriends.exe](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe)
