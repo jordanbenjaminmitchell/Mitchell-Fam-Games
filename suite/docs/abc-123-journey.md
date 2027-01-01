@@ -2,7 +2,9 @@
 
 # ABC 123 Journey
 
-A cut-paper math and reading adventure for young kids. It used to be called Number Journey. In the running worlds you are the number. Run into a piece to grab it, tap to jump over it, and reach the gate as exactly the right number.
+You play as a number or a letter. In the running levels, hit the blocks you need, jump over the ones you don’t and reach the gate with exactly the right number.
+
+[Back to the family games](../README.md)
 
 **[Download the Android APK](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.apk)** for 64-bit phones and tablets with Android 7 or newer.
 
@@ -57,7 +59,7 @@ There are 420 levels across sixteen maps, each with its own music, weather and g
 | **Add It Up:** only adding. Scoop up loose pieces, pick the bigger of two blocks at every stop, and see how big a number you can make. Then keep going and beat your best. | ![Add It Up](add-it-up.png) |
 | **Build:** make your own runs and puzzles. Only targets that can be reached are offered, so every level can be won. | ![Build your own](build.png) |
 | **Today's Journey:** five short stops picked for the player, then a sticker. One sticker book holds the stickers from every game. | ![Sticker book](stickers.png) |
-| **Paint and Shop:** color every number, and spend stars on 58 things to wear, plus 38 more for the other two games. There is nothing to buy with money. | ![Shop](shop.png) |
+| **Paint and Shop:** color every number, and spend stars on 58 things to wear, plus 38 more for the other games. There is nothing to buy with money. | ![Shop](shop.png) |
 
 **Up to four players** each have their own stars, paint, stickers and progress. Tap the name on the menu to switch.
 
