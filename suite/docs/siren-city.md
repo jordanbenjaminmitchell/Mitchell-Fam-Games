@@ -1,6 +1,8 @@
 # Siren City
 
-Pick one of 25 vehicles and head out into town. Kids can answer a call, work on a construction site, or spend the afternoon delivering mail. Turn on the siren and watch traffic pull over as people wave from the sidewalk.
+I put [all 140 calls](../CALLS.md) in one place so you can look up what each vehicle does. If your kid wants to dig up a dinosaur, grab the excavator. If they’d rather wash the truck ten times in a row, that works too.
+
+[Back to the family games](../README.md)
 
 
 ## The Car Wash
@@ -92,12 +94,12 @@ Each vehicle has room for six saved designs. Saving a seventh replaces the oldes
 
 ## Players
 
-Players are shared by all three games. Tap the name in the top corner to change who is playing. Turn on **Turns** in Settings to pass the phone to the next player after each rescue.
+Players are shared by their saved games. Tap the name in the top corner to change who is playing. Turn on **Turns** in Settings to pass the phone to the next player after each rescue.
 
 ## Family settings
 
 - Tap **Voice ON** to mute dispatch and its chime. Recorded directions work offline.
 - Hold the parent control for three seconds to toggle unlocks for the current player without changing their stars.
-- Moving to a new phone is on the Players page for grown-ups. One code brings a player and all three games. Photos stay behind.
+- Moving to a new phone is on the Players page for grown-ups. One code brings a player and their saved games. Photos stay behind.
 - Tap the bin in **My truck photos** to delete a picture. It always asks first.
 - Turn on **Battery saver** in Settings to cap the game at 30 frames per second.
