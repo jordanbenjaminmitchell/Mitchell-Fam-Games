@@ -1,8 +1,10 @@
-# Blocky Blaster
+# Blocky Blaster · Standalone 6.5
 
 **[Download Blocky Blaster 6.5 for Android (APK)](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/download/v6.5/BlockyBlaster-6.5.apk)** · [Release notes and checksum](https://github.com/jordanbenjaminmitchell/BlockyBlaster/releases/tag/v6.5)
 
-Fit pieces together to clear rows and columns. Two triangles can share a square, and a well-placed piece can clear several lines at once. Hit both goals for a level and you get to pick a sticker that changes how you play.
+I like that you can have a board that looks completely full and still squeeze a triangle in somewhere. Two triangles can share one square. Clear rows and columns, hit both goals and pick a sticker that changes the next board.
+
+This is the standalone game. The [arcade version](../../suite/docs/blocky-blaster.md) uses the family app’s player profiles and stars.
 
 ## How to play
 
