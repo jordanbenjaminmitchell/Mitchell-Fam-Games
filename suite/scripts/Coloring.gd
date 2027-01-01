@@ -709,6 +709,8 @@ func tip_of(p: String, r: int) -> Image:
 func wax_size(i: int) -> int: return int(clampf(sqrt(page.pieces[i - 1][4] * 0.49) * 0.12, 13, 42))
 func scribble(who: int, from: Vector2, at: Vector2, first: bool) -> void:
 	wait_masks()
+	# Two fingers can open a page and switch to the crayon at the same moment
+	if masks.is_empty(): cut_masks(map_of(id).get_data(), map_of(id).get_width(), map_of(id).get_height(), page.pieces.size())
 	var scale_to := Vector2(canvas.get_size()) / easel.size
 	if first:
 		var i := piece_at(at)

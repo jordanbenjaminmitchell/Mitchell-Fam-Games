@@ -163,6 +163,10 @@ func run() -> void:
 	for i in range(1, 34): check(c.done.has(i) == (c.page.pieces[i - 1][0] == "yellow"), "sliding, square %d" % i)
 	check(c.slips == 0, "sliding is never wrong")
 	# The crayon: it stays in its piece, however wild the finger is
+	# Two fingers at once: one opens a page, the other takes the crayon
+	c.to_list(); await frames(2); c.pick_kind("free"); c.open_page("fish"); c.crayon = true; await frames(2)
+	c.take("red"); finger(on_glass(1), true); finger(on_glass(1), false); await frames(2)
+	check(c.masks.has(1), "the crayon finds its shapes")
 	c.to_list(); await frames(2); c.set_crayon(true); await frames(2)
 	for q in [["num", "puppy"], ["add", "castle_x"], ["free", "fish"]]:
 		c.pick_kind(q[0]); c.open_page(q[1]); await frames(3); buttons_fit("crayon " + q[1])

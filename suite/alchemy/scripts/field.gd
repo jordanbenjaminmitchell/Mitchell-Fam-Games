@@ -331,6 +331,7 @@ func show_card(kind: String) -> void:
 	card.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	card.mouse_filter = MOUSE_FILTER_STOP
 	card.draw.connect(func():
+		if card == null: return  # just closed, and drawn once more
 		var c := size / 2
 		card.draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.08, 0.2, 0.5))
 		var r := Rect2(c - Vector2(430, 250), Vector2(860, 500))

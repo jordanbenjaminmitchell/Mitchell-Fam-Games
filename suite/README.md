@@ -1,11 +1,11 @@
-# Siren City & Friends · 3.0.0
+# Siren City & Friends · 1.0
 
 By Mitchell Fam Games.
 
-<a href="https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.apk"><img src="docs/get-android.png" alt="Get it for Android" width="360"></a> <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe"><img src="docs/get-windows.png" alt="Get it for Windows" width="360"></a>
+<a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk"><img src="docs/get-android.png" alt="Get it for Android" width="360"></a> <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe"><img src="docs/get-windows.png" alt="Get it for Windows" width="360"></a>
 
-- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.apk) (268 MB, Android 7 or newer). This one is still 2.21.0, under the old name *Mitchellaneous Games*. The 3.0.0 APK is next.
-- **Windows:** [download the EXE](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe) (367 MB, one file, nothing to install). This is *Siren City & Friends* 3.0.0. If Windows asks, choose More info, then Run anyway.
+- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk) (282 MB, Android 7 or newer). This is *Siren City & Friends* 1.0. It installs over the old *Mitchellaneous Games* app and keeps your saved games.
+- **Windows:** [download the EXE](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe) (367 MB, one file, nothing to install). This is *Siren City & Friends* 1.0. If Windows asks, choose More info, then Run anyway.
 
 I made this for my boys. I wanted them to be able to do some math, practice reading and drive a fire truck around town. Somewhere along the way I ended up making a pool roguelike too.
 
@@ -125,8 +125,9 @@ godot --headless --fixed-fps 60 --script tests/test.gd
 
 ## Version history
 
-**3.0.0:** a new name, and two arcade games grown into full games.
+**1.0:** a new name, and two arcade games grown into full games.
 - **Siren City & Friends** is the new name, by Mitchell Fam Games. The saved games stay where they are.
+- **A new app symbol:** the fire truck brought the police car and the ambulance.
 
 **Alchemist Apprentice** has an ending, and a reason to play one more night.
 - **Charms:** after every night, pick one of three. There are 36, from a loose cork to a twin wand, and they stay for the whole run.
@@ -147,6 +148,10 @@ godot --headless --fixed-fps 60 --script tests/test.gd
 | ![The Eclipse](docs/alchemist-eclipse.png) | ![Pick a charm](docs/alchemist-charm.png) |
 |---|---|
 | ![Pocket Science](docs/pocket-science.png) | ![Research](docs/pocket-research.png) |
+
+### Before 1.0
+
+These are the versions from before it was called *Siren City & Friends*, with their old numbers.
 
 **2.21.0:** 45 new things to do at a rescue, a bigger snowball fight, and a roguelite Alchemist Apprentice.
 - **45 new things to do at a rescue in Siren City, 66 in all.** There were 21. 35 of them are brand new calls, and 10 old calls got a better job. The ambulance weaves through traffic, brushes a hippo's teeth and pulls prickles out of a lion's paw. The police car chases a fox with a box of donuts, clears a traffic jam and pulls down a runaway balloon. The fire truck catches jumping animals in a bouncy net, plays the firehouse bells and gets a bath. The bulldozer rolls a snowman, the crane swings a wrecking ball, the excavator digs up a dinosaur, the mail truck sorts, stamps and throws newspapers, the dump truck hauls pumpkins, and the tow truck changes a tire. None of them has a clock, and none can be lost.

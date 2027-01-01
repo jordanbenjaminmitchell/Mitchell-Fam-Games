@@ -71,10 +71,11 @@ func run() -> void:
 	await frames(30)
 	check(g.state != g.S.AIM, "the balls roll")
 	var n := 0
-	while g.state != g.S.AIM and g.state != g.S.PLACE and n < 4000:
+	while not g.state in [g.S.AIM, g.S.PLACE, g.S.CLEAR] and n < 4000:
 		await frames(1)
 		n += 1
-	check(g.state == g.S.AIM or g.state == g.S.PLACE, "and come to rest")
+	var won: bool = g.state == g.S.CLEAR  # one break in 150 wins the whole table
+	check(won or g.state == g.S.AIM or g.state == g.S.PLACE, "and come to rest")
 	var shots: int = g.run.shots_taken
 	check(shots >= 1, "one shot")
 	app.propagate_notification(1007)
@@ -98,7 +99,7 @@ func run() -> void:
 	check("Keep going" in words(app.screen.overlay), "Liam's run waits")
 	press("Keep going")
 	await frames(20)
-	check(app.screen.run.shots_taken == shots, "with every shot counted")
+	check(won or app.screen.run.shots_taken == shots, "with every shot counted")
 	app.screen._leave()
 	await frames(8)
 	var ar = load("res://scripts/Arcade.gd")

@@ -6,7 +6,7 @@ You play as a number or a letter. In the running levels, hit the blocks you need
 
 [Back to the family games](../README.md)
 
-**[Download the Android APK](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.apk)** for 64-bit phones and tablets with Android 7 or newer.
+**[Download the Android APK](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk)** for 64-bit phones and tablets with Android 7 or newer.
 
 ![Menu](menu.png)
 
