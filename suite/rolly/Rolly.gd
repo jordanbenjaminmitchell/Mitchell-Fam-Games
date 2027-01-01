@@ -44,6 +44,10 @@ var turn := 0
 var rng := RandomNumberGenerator.new()
 var fx := {}
 var loop := AudioStreamPlayer.new()
+var cam := 660.0               # where the floor he is on is drawn
+var cam_n := 0
+var late := 0.0                # how far the picture is behind
+var swipes := {}               # finger: where it was in the last moments, [[time, place], ...]
 var ghost: Array = []          # where he just was, for the ribbon
 var won: Array = []            # marbles that were won on this trip
 var old_best := 0
@@ -144,6 +148,10 @@ func begin(mode: String, fresh := false) -> void:
 	model = {}
 	boss_x = 320
 	boss_flat = 0
+	cam_n = trip.n
+	late = 0
+	cam = trip.floor_y()
+	swipes.clear()
 	page = "play"
 	Sound.tune(Kit.LOOK[trip.now().s][5])
 	if trip.state == "roll" and trip.now().quiet: happened("quiet")
@@ -200,10 +208,16 @@ func happened(what: String, d = null) -> void:
 				shake = 1
 				burst(here(), 22, Color(Kit.LOOK[trip.now().s][3]))
 		"through": play("plink", 1.0 + 0.12 * d)
+		"tock": play("thump", 1.9)
+		"ceiling": play("thump", 1.3)
+		"jump": Sound.play("boing", 1.7)
+		"tap":
+			if d > 260: play(LANDING[trip.now().s], 1.35)
 		"wall":
 			play("thump", 1.6)
 			burst(Vector2(616 if d > 0 else 24, ball_y()), 4, Color("fbf3e0"))
 		"land":
+			settle()
 			play(LANDING[trip.now().s], rng.randf_range(0.94, 1.06))
 			burst(here() + Vector2(0, 20), 5, Color(Kit.LOOK[trip.now().s][4]))
 			landed()
@@ -285,14 +299,14 @@ func happened(what: String, d = null) -> void:
 			shake = maxf(shake, 0.25)
 		"bossbonk":
 			# He lands right on its head
+			settle()
 			play("bonk", 0.7)
 			Sound.play("boing", 0.7)
 			boss_flat = 1
 			boss_dizzy = 1.4
-			boss_x = trip.x
 			shake = 1
-			words.append({p = Vector2(trip.x, 560), s = ["Bonk!", "BONK!", "K.O.!"][clampi(d[1], 0, 2)], t = 0.0})
-			burst(Vector2(trip.x, 560), 26, Color("f2c14e"))
+			words.append({p = Vector2(trip.x, shelf(0) - 100), s = ["Bonk!", "BONK!", "K.O.!"][clampi(d[1], 0, 2)], t = 0.0})
+			burst(Vector2(trip.x, shelf(0) - 100), 26, Color("f2c14e"))
 			if d[1] == 2: say(["rb_w%d" % d[0]])
 		"quiet":
 			if trip.mode == "learn": ask()
@@ -326,6 +340,7 @@ func landed() -> void:
 		say(["rb_b%d" % b.s])
 		tip("boss", "Drop on his head!", 2)
 	if b.holes.size() > 1 and b.holes[1].st: tip("double", "Two holes! One drop!", 2)
+	elif b.toys.size() and trip.n >= 2: tip("jump_pc" if Fam.PC else "jump", "Up arrow: jump!" if Fam.PC else "Swipe up to jump!", 3)
 	keep()
 
 ## Ten floors are done.
@@ -405,6 +420,7 @@ func answered(i: int) -> void:
 # ---------------------------------------------------------------- fingers
 func let_go() -> void:
 	finger = false
+	swipes.erase(0)
 	if trip:
 		trip.target = -1
 		trip.keys = 0
@@ -418,15 +434,30 @@ func _gui_input(e: InputEvent) -> void:
 		return
 	if page != "play" or trip == null: return
 	if e is InputEventScreenTouch and e.index > 0 and e.pressed and e.position.distance_to(smash_at()) < 84: smash()
+	if e is InputEventScreenDrag and e.index > 0: swipe(e.index, e.position)
+	elif e is InputEventScreenTouch and e.index > 0: swipes[e.index] = [[t, e.position]]
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			napping = false
 			if not finger and e.position.distance_to(smash_at()) < 78: return smash()
 			finger = true
+			swipes[0] = [[t, e.position]]
 			pressed_new = true
 			steer(e.position)
 		else: let_go()
-	elif e is InputEventMouseMotion and finger: steer(e.position)
+	elif e is InputEventMouseMotion and finger:
+		steer(e.position)
+		swipe(0, e.position)
+## A quick way up with any finger is a jump, also in the middle of steering.
+func swipe(who: int, p: Vector2) -> void:
+	var list: Array = swipes.get(who, [])
+	list.append([t, p])
+	while list.size() > 1 and t - list[0][0] > 0.25: list.pop_front()
+	swipes[who] = list
+	var far: Vector2 = (p - list[0][1]) / k
+	if far.y > -56 or -far.y < absf(far.x) * 1.1: return
+	swipes[who] = [[t, p]]
+	trip.jump()
 func steer(p: Vector2) -> void:
 	if pressed_new: trip.target = clampf((p.x - o.x) / k, 0, 640)
 func smash() -> void:
@@ -444,6 +475,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			return
 		if not e.pressed: return
 		if trip.state == "roll" and e.keycode in [KEY_SPACE, KEY_DOWN, KEY_S]: smash()
+		elif trip.state == "roll" and e.keycode in [KEY_UP, KEY_W]:
+			napping = false
+			trip.jump()
 		elif trip.state == "pick" and e.keycode >= KEY_1 and e.keycode <= KEY_3 and e.keycode - KEY_1 < trip.offer.size(): take(trip.offer[e.keycode - KEY_1])
 		elif trip.state == "stop" and e.keycode in [KEY_SPACE, KEY_ENTER]: roll_on("")
 		elif trip.state == "over" and e.keycode in [KEY_SPACE, KEY_ENTER]: begin(trip.mode, true)
@@ -527,18 +561,24 @@ func run(d: float) -> void:
 	while acc >= TICK:
 		acc -= TICK
 		trip.step(TICK)
+		# Everybody else goes on with what they were doing, also while he falls
+		if trip.state == "fall": trip.move_toys(trip.now(), TICK)
+		if trip.state in ["roll", "fall"] and trip.n + 2 <= Kit.FLOORS: trip.move_toys(trip.board(trip.n + 2), TICK)
 		if trip.state == "roll":
-			trip.move_toys(trip.board(trip.n + 2), TICK) if trip.n + 2 <= Kit.FLOORS else null
 			var bell: bool = absf(trip.vx) > 120 and absf(trip.x - 320) < 12 and trip.now().quiet and trip.mode == "roll"
 			if bell and t - clink > 0.5:
 				clink = t
 				Sound.play("ding", rng.randf_range(0.9, 1.3))
 				burst(Vector2(320, 560), 8, Color("f2c14e"))
+	follow(d)
 	if trip.state in ["roll", "fall"]:
-		ghost.append(here())
+		ghost.append(here() + Vector2(0, trip.n * 300.0 - cam))
 		if ghost.size() > 14: ghost.pop_front()
-	if trip.state == "fall" and trip.now().boss: boss_x = lerpf(boss_x, trip.fall.to, minf(1, d * 14))
-	elif trip.now().boss: boss_x = lerpf(boss_x, 320 + sin(t * 0.8) * 60, minf(1, d * 2))
+	# The boss waits under the closest hole. Once somebody drops, he stays where he is
+	if trip.state == "roll" and trip.now().boss:
+		var best := 320.0
+		for h in trip.now().holes: if absf(h.x - trip.x) < absf(best - trip.x) or best == 320.0: best = h.x
+		if boss_dizzy <= 0: boss_x = move_toward(boss_x, best, d * 420)
 
 func burst(p: Vector2, n: int, c: Color) -> void:
 	if Art.calm(): n = mini(n, 3)
@@ -551,19 +591,26 @@ func glow(c: Color, a: float) -> void:
 # ---------------------------------------------------------------- where things are
 func falling() -> float: return trip.fall.p * trip.fall.n if trip.state == "fall" else 0.0
 ## The top of the floor that is i floors below this one.
-func shelf(i: int) -> float:
-	var y: float = trip.floor_y() + i * 300
+func shelf(i: int) -> float: return cam + i * 300
+## The picture follows him down a little late, so a fall looks like a fall.
+func follow(d: float) -> void:
 	if trip.state == "fall":
-		var q: float = trip.fall.p
-		y = lerpf(trip.floor_y(), 660 - trip.fall.n * 300, q * q * (3 - 2 * q)) + i * 300
-	return y
+		cam = lerpf(cam, lerpf(lerpf(660.0, 228.0, trip.fall.press), 660, trip.fall.p) - trip.fall.y, 1 - exp(-d * 6))
+		return
+	cam_n = trip.n
+	late *= exp(-d * 6)
+	cam = trip.floor_y() + late
+## The floor he lands on is the first one now, and it stays where it was on the screen.
+func settle() -> void:
+	cam += (trip.n - cam_n) * 300.0
+	cam_n = trip.n
+	late = cam - trip.floor_y()
 const BIG := 1.3              # he is drawn a bit bigger than he rolls, so a child can see his face
 func ball_y() -> float:
 	var r: float = 24 * BIG * trip.size
 	if trip.state == "fall":
-		var q: float = trip.fall.p
-		return shelf(0) - r + trip.fall.n * 300 * lerpf(q, q * q, 0.55)
-	return shelf(0) - r + lay(trip.now(), trip.x)
+		return shelf(0) - r + trip.fall.y
+	return shelf(0) - r + lay(trip.now(), trip.x) - trip.high
 ## How a floor bends and leans at x.
 func lay(b: Dictionary, x: float) -> float:
 	var y: float = trip.hill_y(b, x)
@@ -772,7 +819,7 @@ func floor_(f: int, i: int) -> void:
 		var s: int = b0.s if b0.boss else b.s - 1
 		var hit := 1.0 if trip.state == "fall" and trip.fall.p > 0.9 else boss_flat
 		Pic.boss(self, s, Vector2(clampf(boss_x, 110, 530), y), 0.8, t, hit, boss_dizzy > 0 or not b0.boss, 11 - b0.l if b0.boss else 0)
-	elif b0.boss and i == 0 and b0.l > 8 and boss_dizzy > 0:
+	elif b0.boss and i == 0 and b0.l > 8 and boss_dizzy > 0.06:
 		# Hopping off to the floor below
 		Pic.boss(self, b0.s, Vector2(clampf(boss_x, 110, 530), y), 0.8 * minf(1, boss_dizzy), t, boss_flat, true, 0)
 
@@ -880,14 +927,15 @@ func hero() -> void:
 	var p := here()
 	var r: float = 24 * BIG * trip.size
 	if trip.state == "fall":
-		var q: float = trip.fall.p
-		p.x = lerpf(trip.fall.from, trip.fall.hole, minf(1, q * 6)) if q < 0.17 else lerpf(trip.fall.hole, trip.fall.to, smoothstep(0.17, 0.95, q))
-		# Speed lines, and a ribbon for a double
-		for i in 3: draw_line(p + Vector2((i - 1) * 16, -r - 10 - (i % 2) * 12), p + Vector2((i - 1) * 16, -r - 54 - (i % 2) * 20), Color(1, 1, 1, 0.6), 6, true)
+		# Speed lines behind him, the way he goes
+		var way := Vector2(-trip.vx, -trip.fall.v).normalized()
+		var long: float = trip.fall.v * 0.075
+		for i in 3: draw_line(p + way * (r + 8 + (i % 2) * 10) + way.orthogonal() * (i - 1) * 16, p + way * (r + 8 + long + (i % 2) * 16) + way.orthogonal() * (i - 1) * 16, Color(1, 1, 1, minf(0.6, long / 60)), 6, true)
+	elif trip.high > 4: draw_colored_polygon(Pic.oval(Vector2(p.x, shelf(0) + lay(trip.now(), p.x) + 2), 30 - minf(18, trip.high * 0.1), 6, 14), Color(0.1, 0.06, 0.1, 0.3))
 	if ghost.size() > 2 and (trip.fast() or trip.state == "fall" or trip.streak >= 3):
 		for i in ghost.size() - 1:
 			var c := Color("f2994a") if trip.streak >= 3 else Color(Pic.SKINS[trip.skin][1])
-			draw_circle(ghost[i], r * 0.85 * i / ghost.size(), Color(c, 0.35 * i / ghost.size()), true, -1, true)
+			draw_circle(ghost[i] - Vector2(0, trip.n * 300.0 - cam), r * 0.85 * i / ghost.size(), Color(c, 0.35 * i / ghost.size()), true, -1, true)
 	if trip.jack > 0: Pic.pic(self, "e_jack", p + Vector2(-54 if trip.x > 120 else 54, -6 - absf(sin(t * 9)) * 16), 54)
 	for i in trip.guards: Pic.pic(self, "e_ladybug", p + Vector2.from_angle(t * 3 + i * PI) * 52, 24)
 	var squash := 0.0
@@ -895,7 +943,8 @@ func hero() -> void:
 	elif trip.state == "roll" and trip.since < 0.16: squash = 0.28 * (1 - trip.since / 0.16)
 	elif trip.pressure > 0.9: squash = (trip.pressure - 0.9) * 2
 	var look := Vector2(clampf(trip.vx / 260.0, -1, 1), 0.2)
-	if trip.state == "fall": look = Vector2(0, 1)
+	if trip.state == "fall": look = Vector2(clampf(trip.vx / 260.0, -1, 1), 1)
+	elif trip.high > 20: look.y = -signf(trip.up) * 0.8
 	elif trip.pressure > 0.7: look.y = -0.9
 	var blink: bool = trip.safe > 0.1 and trip.since > 1 and fmod(t, 0.2) < 0.08 and not Art.calm()
 	if not blink: Pic.boy(self, p, r, trip.rolled / 24.0, look, squash, trip.pressure < 0.72 and trip.state != "squish", trip.skin)
@@ -1191,6 +1240,7 @@ func pick_keys() -> void:
 		var p: Array = Kit.part(id)
 		var b := add(Btn.make(Rect2(c.x - 240, size.y * 0.30 + i * 186, 480, 170), "", "", Color(Kit.TINT[p[1]]), take.bind(id)), p[2] + " " + p[3])
 		b.draw_more = part_card.bind(id)
+		b.set_meta("rest", true)
 		Keys.label(b, str(i + 1))
 	var cost: int = trip.swap_cost()
 	var s := add(Btn.make(Rect2(c.x - 110, size.y * 0.30 + 570, 220, 92), "", "", Color("8a5a3a") if trip.bolts >= cost else Color("8d867b"), func():
@@ -1219,14 +1269,14 @@ func part_card(q: Btn, m: Vector2, id: String) -> void:
 	var n: int = trip.rivets(p[1])
 	for i in 4:
 		q.draw_circle(Vector2(178 + i * 32, m.y + 50), 12, Color(0, 0, 0, 0.3), true, -1, true)
-		if i <= n: q.draw_circle(Vector2(178 + i * 32, m.y + 50), 9, Color("f2c14e") if i < n else Color.WHITE, true, -1, true)
+		if i < n + 2 - trip.rank(id): q.draw_circle(Vector2(178 + i * 32, m.y + 50), 9, Color("f2c14e") if i < n else Color.WHITE, true, -1, true)
 	Pic.pic(q, Pic.BIGS[p[1]], Vector2(314, m.y + 48), 44, Color.WHITE if n >= 3 else Color(1, 1, 1, 0.55))
 	# And this is what it would light up right now
 	var news: Array = trip.opens(p)
 	if news.size():
-		var at := Vector2(428, m.y + 40)
-		q.draw_colored_polygon(Btn.star(at, 46, 0.72, 10), Color("f2c14e"))
-		for i in 2: Pic.pic(q, Pic.BIGS[int(news[0][1])] if news[0].begins_with("B") else Pic.BIGS[int(news[0][i])], at + Vector2(i * 22 - 11, i * 8 - 4) * float(not news[0].begins_with("B")), 36)
+		var at := Vector2(430, m.y + 52)
+		q.draw_colored_polygon(Btn.star(at, 33, 0.74, 10), Color("f2c14e"))
+		for i in 2: Pic.pic(q, Pic.BIGS[int(news[0][1])] if news[0].begins_with("B") else Pic.BIGS[int(news[0][i])], at + Vector2(i * 20 - 10, i * 6 - 3) * float(not news[0].begins_with("B")), 27)
 
 func draw_pick() -> void:
 	veil_()
@@ -1240,6 +1290,7 @@ func stop_keys() -> void:
 	for i in fork.size():
 		var q: Array = fork[i]
 		var b := add(Btn.make(Rect2(c.x - 240, size.y - 470 + i * 142, 480, 130), "", "", Color(["2f6f8f", "7a3e5d"][i]), roll_on.bind(q[0])), q[1] + " " + q[2])
+		b.set_meta("rest", true)
 		b.draw_more = func(w: Btn, m: Vector2):
 			Art.panel(w, Rect2(14, m.y - 46, 92, 92), Art.CREAM, 0, 0, false)
 			match q[0]:

@@ -461,9 +461,32 @@ def load(folder):
     from misaki import en, espeak
     o = ort.SessionOptions(); o.intra_op_num_threads = 1
     return en.G2P(trf=False, british=False, fallback=espeak.EspeakFallback(british=False)), Kokoro.from_session(ort.InferenceSession(str(Path(folder) / "kokoro-v1.0.onnx"), o, providers=["CPUExecutionProvider"]), str(Path(folder) / "voices-v1.0.bin"))
+# Sounds that are not words: the voice would spell them, B R R
+NOISE = [(r"\bbr{2,}\b", "bˈɜːɹ"), (r"\bgr{2,}\b", "ɡˈɜɹɹɹ"), (r"\bz{3,}\b", "zzz")]
+def phones(g, s):
+    """The sounds of a line. A noise in it is swapped for what it really sounds like."""
+    for pat, ph in NOISE:
+        for w in _re.findall(pat, s, _re.I):
+            # Each way the speller writes it, in the middle of a line or alone
+            for said in sorted({g(w)[0], g(w + "!")[0][:-1], g(f"Hi, {w}.")[0].split(", ")[1][:-1]}, key=len, reverse=True): NOISES[said] = ph
+    out = g(s)[0]
+    for said in sorted(NOISES, key=len, reverse=True): out = out.replace(said, NOISES[said])
+    return out
+NOISES = {}
+def hush(sr):
+    """Shh! No voice can say it without a vowel, so it is made the way a mouth makes it: soft air."""
+    import numpy as np
+    n = int(sr * .62); f = np.fft.rfftfreq(n, 1 / sr); q = np.fft.rfft(np.random.default_rng(4).normal(size=n))
+    shape = np.exp(-((f - 3100) / 1100) ** 2) + .55 * np.exp(-((f - 5600) / 1900) ** 2)
+    a = np.fft.irfft(q * shape, n); t = np.arange(n) / sr
+    return a / np.abs(a).max() * np.minimum(1, t / .07) * np.minimum(1, (t[-1] - t) / .2) * .2
 def make(g, v, k, speed=None):
     import re, numpy as np, lameenc
-    s = L[k]; ph = alone(k[3:], g(s)[0]) if k.startswith("wd_") else g(s)[0].replace("ænd ɹˈɛd", "ænd ɹˈid"); ph = ph.replace("ɹijˈus.", "ɹijˈuz.").replace("wˌʌt ɪz", "wˌʌt ˈɪz").replace("sˈɪksθs", "sˈɪksəθs")
+    if re.match(r"(?i)s+h{2,}[!,.]? ", L[k]):
+        sr = 24000; rest = re.sub(r"^\S+ ", "", L[k]); a, sr = v.create(phones(g, rest[0].upper() + rest[1:]), voice="af_heart", speed=.94, is_phonemes=True)
+        loud = np.flatnonzero(np.abs(a) > .012); a = a[max(0, loud[0] - int(sr * .03)):loud[-1] + int(sr * .12)]
+        return save(k, np.concatenate([hush(sr), np.zeros(int(sr * .16)), a]), sr)
+    s = L[k]; ph = alone(k[3:], g(s)[0]) if k.startswith("wd_") else phones(g, s).replace("ænd ɹˈɛd", "ænd ɹˈid"); ph = ph.replace("ɹijˈus.", "ɹijˈuz.").replace("wˌʌt ɪz", "wˌʌt ˈɪz").replace("sˈɪksθs", "sˈɪksəθs")
     if k.startswith("pt_"): return save(k, *lone(v, PART.get(s) or alone(s, g(s)[0]), .8))
     if k.startswith("rm_"): return save(k, *lone(v, RIME[k[3:]], .8))
     if k.endswith("_rest") and not re.search(r"[.!?] \w", s): return save(k, *lone(v, ph, .92, len(s) * .036))

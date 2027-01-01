@@ -10,6 +10,7 @@ const TERMS := {
 	"exotic": {"title": "Exotic ball", "text": "A ball of strange matter, such as Gold or Glass, with its own value and its own trick."},
 	"score": {"title": "Score", "text": "The points a ball earns as it sinks: value × Chain × Heat, times any other multipliers."},
 	"pay": {"title": "Pay", "text": "Money you earn, always shown with a $ sign."},
+	"money": {"title": "Money", "text": "What you spend in the shop between tables. Clearing tables and side bets pay it."},
 	"value": {"title": "Value", "text": "What a ball is worth before multipliers: 10 plus twice its number."},
 	"chain": {"title": "Chain", "text": "Multiplies balls within one shot: ×1 to start, and +0.5 for every ball sunk before it."},
 	"heat": {"title": "Heat", "text": "+0.5× on every sink this table per point; each ball after the first in a shot adds 1, and a miss halves it."},

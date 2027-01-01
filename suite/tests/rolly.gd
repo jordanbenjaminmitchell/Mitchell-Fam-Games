@@ -21,6 +21,7 @@ func run() -> void:
 	words()
 	catalog()
 	robots()
+	physics()
 	powers()
 	keeping()
 	root.size = Vector2i(1080, 2340)
@@ -161,18 +162,22 @@ func robots() -> void:
 			tr.extra = s % 3 == 0
 			tr.start()
 			var picks := [0]
+			var last := 0
 			var ticks := 0
 			while tr.state != "end" and ticks < 60 * 60 * 20:
 				ticks += 1
 				if tr.state == "roll":
 					if tr.quiz(): tr.solved = true
 					child(tr, s % 2 == 0)
-				elif tr.state == "pick": picks[0] += 1
+				elif tr.state == "pick":
+					picks[0] += 1
+					check(tr.drops - last >= 10, "ten drops between two parts, %d" % (tr.drops - last))
+					last = tr.drops
 				go_on(tr, rng)
 				tr.step(1 / 60.0)
 				if ticks % 30 == 0: check(is_finite(tr.x) and tr.x >= 20 and tr.x <= 620 and tr.shields <= 3 and tr.smash <= 1, "inside at %d, x %.0f" % [tr.n, tr.x])
 			check(tr.state == "end" and tr.n == 80, "%s %s trip %d gets to the center, now at %d" % [pace, mode, s, tr.n])
-			check(picks[0] == 16, "16 parts to pick, %d" % picks[0])
+			check(picks[0] >= 2 and picks[0] <= 7, "%d parts to pick" % picks[0])
 			check(tr.drops <= 80 and tr.drops >= 20 and tr.doubles <= 16, "%d drops, %d doubles" % [tr.drops, tr.doubles])
 			sum[0] += tr.drops; sum[1] += tr.squishes; sum[2] += ticks / 60.0; sum[3] += tr.bonks
 		print("%s %s: %d drops, %.1f squishes, %d seconds, %d bonks" % [pace, mode, sum[0] / 12, sum[1] / 12.0, sum[2] / 12, sum[3] / 12])
@@ -255,9 +260,9 @@ func powers() -> void:
 	tr = make.call({wrap = 2})
 	tr.parts = {}
 	tr.gain("wrap")
-	check(tr.shields == 1, "Bubble Wrap gives a bubble")
+	check(tr.shields == 2, "Bubble Wrap gives bubbles")
 	tr.press()
-	check(tr.shields == 0 and tr.pressure == 0.5 and tr.state == "roll", "and a bubble saves him")
+	check(tr.shields == 1 and tr.pressure == 0.5 and tr.state == "roll", "and a bubble saves him")
 	tr = make.call({gear = 2, long = 1})
 	tr.warn()
 	check(tr.hold > 0.9, "Long Bell holds the roof")
@@ -299,6 +304,105 @@ func powers() -> void:
 		tr = make.call({})
 		tr.get_treat(k)
 		check(say.get("treat", 0) == 1, "a %s works" % k)
+
+# ---------------------------------------------------------------- falling and jumping
+func physics() -> void:
+	var made := {}
+	for m in Kit_.MARBLES:
+		check(Trip_.MADE.has(m[0]), "%s is made of something" % m[1])
+		var tr = trip(7)
+		tr.skin = m[0]
+		tr.start()
+		tr.n = 12
+		tr.reset_floor()
+		tr.now().toys = []
+		tr.now().boxes = []
+		tr.now().belts = []
+		tr.now().hill = {}
+		# How long a fall takes, and that his speed comes along
+		var h: Dictionary = tr.now().holes[0]
+		tr.x = h.x
+		tr.vx = 200.0 if h.x < 320 else -200.0
+		var way: float = signf(tr.vx)
+		tr.drop(1, "hole", h.x, h.w / 2 - 18)
+		var s := 0.0
+		var half := 0.0
+		while tr.state == "fall" and s < 3:
+			tr.step(1 / 60.0)
+			s += 1 / 60.0
+			if half == 0 and tr.fall.y > 150: half = s
+		check(s > 0.5 and s < 1.25, "%s falls for %.2f seconds" % [m[1], s])
+		check(half > s * 0.6, "and faster at the end")
+		check((tr.x - h.x) * way > 20, "in a curve, %.0f to the side" % absf(tr.x - h.x))
+		made[m[0]] = s
+		# A jump goes up and comes down
+		tr = trip(7)
+		tr.skin = m[0]
+		tr.start()
+		tr.n = 12
+		tr.reset_floor()
+		tr.now().toys = []
+		tr.hold = 3.0
+		check(tr.jump() and not (tr.step(0.1) != null), "%s jumps" % m[1])
+		check(not tr.jump(), "but not in the air")
+		var top := 0.0
+		for i in 240:
+			tr.hold = 3.0
+			tr.step(1 / 60.0)
+			top = maxf(top, tr.high)
+		check(top > 90 and top < 480 and tr.high == 0 and tr.n == 12, "%s jumps %.0f high" % [m[1], top])
+	check(made.galaxy > made.rolly and made.rolly > made.steel and made.steel > made.gold, "every marble falls its own way, %s" % made)
+	# Over a small one, down on a head, and over a hole
+	var tr = trip(9)
+	tr.start()
+	tr.n = 12
+	tr.reset_floor()
+	var tick: Dictionary = Plan.toy(rng, "tick", 200, 300)
+	tick.x = 250.0
+	tr.now().toys = [tick]
+	tr.safe = 0
+	tr.x = 250
+	tr.high = 120
+	tr.up = -10
+	tr.hold = 3
+	for i in 60: if not tick.dead: tr.step(1 / 60.0)
+	check(tick.dead and tr.up > 300, "down on a head is a bonk, and up again")
+	tr = trip(9)
+	tr.start()
+	tr.n = 12
+	tr.reset_floor()
+	tr.now().toys = []
+	tr.now().boxes = []
+	var h: Dictionary = tr.now().holes[0]
+	var left: bool = h.x > 320
+	tr.since = 1
+	tr.hold = 3
+	tr.x = h.x + (-130 if left else 130)
+	tr.target = 620.0 if left else 20.0
+	tr.vx = 370.0 if left else -370.0
+	tr.jump()
+	for i in 24: tr.step(1 / 60.0)
+	check(tr.state == "roll" and tr.n == 12, "he can hop over a hole")
+	# A heavy roof leaves less room
+	tr = trip(9)
+	tr.start()
+	tr.n = 12
+	tr.reset_floor()
+	tr.now().toys = []
+	tr.hold = 9
+	tr.pressure = 0.9
+	tr.jump()
+	for i in 30:
+		tr.step(1 / 60.0)
+		check(tr.high <= tr.floor_y() - 180 - 47, "never up into the roof")
+	# The small ones stay on their floor and go on walking while he falls
+	tr = trip(9)
+	tr.start()
+	tr.n = 12
+	tr.reset_floor()
+	tr.drop(1, "hole", tr.now().holes[0].x)
+	tr.step(1 / 60.0)
+	check(tr.state == "fall", "he falls")
 
 # ---------------------------------------------------------------- saves
 func keeping() -> void:
@@ -348,6 +452,8 @@ func by_finger() -> void:
 	await frames(300)
 	check(tr.pressure == 0, "the roof waits for the first finger")
 	var ticks := 0
+	var cards := 0
+	tr.picked_at = -6
 	while tr.n < 10 and ticks < 60 * 90:
 		ticks += 1
 		match tr.state:
@@ -362,11 +468,22 @@ func by_finger() -> void:
 				var b: Array = buttons(r)
 				check(b.size() == tr.offer.size() + 1, "three cards and a swap, %d" % b.size())
 				var had: int = tr.parts.size()
+				# A finger that rests on a card hears it, and does not take it
+				root.get_node("Sound").hush()
+				var words: String = b[1].get_meta("read")
+				down(middle(b[1]))
+				await frames(50)
+				check(app.reader.last == words if "reader" in app else load("res://scripts/Reader.gd").me.last == words, "holding a card reads it, " + words)
+				up(middle(b[1]))
+				await frames(6)
+				check(tr.state == "pick" and tr.parts.size() == had and not b[1].disabled, "and listening does not take it")
 				await tap(middle(b[0]))
 				await frames(4)
 				check(tr.parts.size() == had + 1 and tr.state != "pick", "a card is taken")
+				cards += 1
 		await process_frame
 	up(Vector2.ZERO)
+	check(cards >= 1, "a card on the way")
 	check(tr.n == 10 and tr.state == "stop", "the first land by finger, at %d, %s, %d squishes" % [tr.n, tr.state, tr.squishes])
 	await frames(6)
 	var wallet: int = save.wallet()
@@ -403,6 +520,36 @@ func by_finger() -> void:
 	await tap(there(r, 320))
 	await frames(4)
 	check(not r.napping, "a finger wakes it")
+	# A swipe up is a jump, a swipe to the side is not
+	r.trip.n = 12
+	r.trip.state = "roll"
+	r.trip.reset_floor()
+	r.trip.now().toys = []
+	await frames(30)
+	r.trip.hold = 3
+	r.trip.up = 0
+	r.trip.high = 0
+	r.trip.now().boxes = []
+	r.trip.x = 320.0 + (210.0 if r.trip.now().holes.all(func(h): return h.x < 430) else 0.0)
+	r.trip.x = r.trip.clear_x(r.trip.now(), r.trip.x)
+	var here: float = r.trip.x
+	down(there(r, here))
+	for i in 2:
+		await process_frame
+		move(there(r, here) + Vector2(i * 16, 0))
+	check(r.trip.high == 0, "sideways is rolling")
+	for i in 7:
+		await process_frame
+		move(there(r, here) + Vector2(16, -i * 30))
+	await frames(3)
+	check(r.trip.high > 20 and r.trip.state == "roll", "a swipe up jumps, %.0f high, %s" % [r.trip.high, r.trip.state])
+	up(there(r, here))
+	await frames(100)
+	r.trip.n = 12
+	r.trip.state = "roll"
+	r.trip.reset_floor()
+	r.trip.now().toys = []
+	await frames(30)
 	# A second finger smashes while the first one steers
 	r.trip.smash = 1.0
 	r.trip.state = "roll"
@@ -410,7 +557,7 @@ func by_finger() -> void:
 	down(there(r, r.trip.x), 0)
 	await frames(2)
 	down(r.smash_at(), 1)
-	await frames(50)
+	await frames(100)
 	up(r.smash_at(), 1)
 	up(there(r, 320), 0)
 	check(r.trip.n > n, "two fingers: roll and smash, %d and %d" % [n, r.trip.n])

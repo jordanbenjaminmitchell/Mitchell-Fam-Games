@@ -9,6 +9,11 @@ const LOW := 660.0             # where a floor starts
 const TOP := 180.0             # the bottom of the roof
 const GAP := 300.0
 const TIMES := [6.4, 5.9, 5.5, 5.1, 4.8, 4.5, 4.3, 4.1]
+const SLAB := 36.0             # how thick a floor is
+## What every marble is made of: how hard it is pulled down, its top speed in a fall, and how well it bounces
+const MADE := {rolly = [980.0, 760.0, 0.34], cat = [860.0, 700.0, 0.4], steel = [1480.0, 980.0, 0.14], aggie = [1120.0, 820.0, 0.24], galaxy = [560.0, 480.0, 0.46], glow = [720.0, 580.0, 0.4], shooter = [1240.0, 900.0, 0.26], earth = [1360.0, 900.0, 0.2], gold = [1600.0, 1040.0, 0.12]}
+const HOP := 600.0             # how hard he pushes off. A light marble goes higher
+const PICK_EVERY := 10         # drops between two parts, at least
 const PACES := {slow = 1.5, normal = 0.9, fast = 0.56}
 var ev := func(_what: String, _data = null) -> void: pass
 # ---- what is kept
@@ -30,6 +35,7 @@ var first := false             # the very first trip has an easy first pair
 var extra := false             # two puzzles in every land
 var taken := {}                # treats on this floor that are gone
 var state := "roll"            # roll, fall, squish, pick, stop, over, end
+var picked_at := 0             # how many drops there were at the last part
 var due: Array = []            # stops that are still to come: pick, stop, end
 var offer: Array = []
 var swaps := 0
@@ -40,6 +46,8 @@ var wishes := 0
 var cache := {}
 var x := 200.0
 var vx := 0.0
+var high := 0.0                # how far he is over the floor
+var up := 0.0                  # how fast he goes up
 var rolled := 0.0
 var size := 1.0
 var pressure := 0.0
@@ -57,7 +65,7 @@ var giant := 0.0
 var jack := 0.0
 var tries := 0
 var fl := {}                   # what already happened on this floor
-var fall := {}                 # {p, n, from, to, how}
+var fall := {}                 # {p = how far of it is done, n = floors, y = feet fallen, v = speed, how, hole, half}
 var squish := 0.0
 var land_ := {}                # what happened in this land
 var past: Array = []
@@ -100,13 +108,15 @@ func start() -> void:
 	shields = 0
 	hearts = 3
 	if skin != "rolly":
-		for m in Kit.MARBLES: if m[0] == skin and m[2] != "": gain(m[2])
+		for m in Kit.MARBLES: if m[0] == skin and m[2] != "": gain(m[2], 1)
 	x = now().at[0]
 	state = "roll"
 	reset_floor()
 
 # ---------------------------------------------------------------- moving
 func top_speed() -> float: return 380.0 * (1 + val("zip", 0.15, 0.3)) * (1.08 if skin == "shooter" else 1.0)
+func made() -> Array: return MADE.get(skin, MADE.rolly)
+func pull() -> float: return made()[0] * (1.2 if giant > 0 else 1.0)
 func fast() -> bool: return absf(vx) > top_speed() * 0.72
 func floor_y() -> float: return lerpf(LOW, TOP + R * 2, pressure)
 func hill_y(b: Dictionary, at: float) -> float:
@@ -147,12 +157,15 @@ func step(d: float) -> void:
 	elif keys != 0: go = keys * top_speed()
 	if quiz() and not solved: go = 0
 	if go != 0 and absf(go) > 20: moved = true
+	var ground := high <= 0
 	var rate := 1500.0 * (1 + val("zip", 0.25, 0.5))
 	if signf(go) != signf(vx) and absf(vx) > 20: rate = 2100.0 * (1 + val("brakes", 0.4, 0.8))
 	elif absf(go) < absf(vx): rate = 1900.0 * (1 + val("brakes", 0.4, 0.8))
 	for q in b.slick: if x > q[0] and x < q[1] and not boss(): rate *= 0.4
+	if not ground: rate = 620.0
 	var old := vx
-	vx = move_toward(vx, go, rate * d)
+	# In the air he keeps his speed, unless somebody steers
+	if ground or go != 0: vx = move_toward(vx, go, rate * d)
 	if fast(): fl.fast = t
 	# Turning round and stopping both set things off
 	if fl.has("fast") and t - fl.fast < 0.5:
@@ -160,8 +173,8 @@ func step(d: float) -> void:
 		if absf(vx) < 15 and absf(go) < 15 and absf(old) >= 15: stopped()
 	var push := 0.0
 	if not b.quiet:
-		for q in b.belts: if x > q[0] and x < q[1]: push += q[2]
-		if not b.hill.is_empty(): push += -b.hill.h * TAU / b.hill.p * sin(TAU * (x - b.hill.x) / b.hill.p) * 300.0
+		if ground: for q in b.belts: if x > q[0] and x < q[1]: push += q[2]
+		if ground and not b.hill.is_empty(): push += -b.hill.h * TAU / b.hill.p * sin(TAU * (x - b.hill.x) / b.hill.p) * 300.0
 		push += boss_push(b)
 	x += (vx + push * force_scale()) * d
 	var side := R * minf(size, 1.3)
@@ -173,7 +186,9 @@ func step(d: float) -> void:
 	past.append(x)
 	if past.size() > 100: past.pop_front()
 	# The sweep between the last place and this one decides, so a fast ball never jumps over a hole
-	if catch_hole(b, was): return
+	var hit := fly(d)
+	if high <= 5 and up <= 0 and catch_hole(b, was): return
+	if hit: spring()
 	if not b.quiet:
 		crowd(b, d)
 		if state != "roll": return
@@ -182,8 +197,35 @@ func step(d: float) -> void:
 	if b.boss: act_boss(b, d)
 	roof(d, b)
 
-func catch_hole(b: Dictionary, was: float) -> bool:
-	if since < 0.12: return false
+## Up in the air and down again. True when he touches the floor.
+func fly(d: float) -> bool:
+	if high <= 0 and up <= 0: return false
+	up -= pull() * d
+	high += up * d
+	var room := maxf(0, floor_y() - TOP - R * 2 * size)
+	if high > room and up > 0:
+		high = room
+		up *= -0.3
+		ev.call("ceiling")
+	if high > 0: return false
+	high = 0
+	return true
+func spring() -> void:
+	var v := -up
+	up = v * made()[2] if v > 170 else 0.0
+	ev.call("tap", v)
+
+## He can hop over small ones, boxes and holes, or come down on a head.
+func jump() -> bool:
+	if state != "roll" or high > 16 or now().quiet and not fl.has("cradle") or quiz() and not solved: return false
+	moved = true
+	up = HOP
+	high = maxf(high, 0.1)
+	ev.call("jump")
+	return true
+
+func catch_hole(b: Dictionary, was: float, now_ := false) -> bool:
+	if since < 0.12 and not now_: return false
 	for h in b.holes:
 		var hx := hole_x(h)
 		var half := hole_w(h) / 2 - 18
@@ -191,7 +233,7 @@ func catch_hole(b: Dictionary, was: float) -> bool:
 		if quiz() and not solved: continue
 		x = clampf(x, hx - half, hx + half)
 		if quiz(): ev.call("answer", b.holes.find(h))
-		drop(2 if is_stitched(h) else 1, "double" if is_stitched(h) else "hole", hx)
+		drop(2 if is_stitched(h) else 1, "double" if is_stitched(h) else "hole", hx, half)
 		return true
 	return false
 
@@ -222,7 +264,7 @@ func travel(far: float, b: Dictionary) -> void:
 		bubble()
 	if rank("sock") and fl.far > val("sock", 360, 240) * (fl.get("sock", 0) + 1) and once("sock", 2): spark(1, 900)
 	if pair("06") and fl.far > 300 and once("dyn"): spark(1, 900)
-	if rank("trail") and far > 0.5 and (trail.is_empty() or absf(trail[-1][0] - x) > 16): trail.append([x, val("trail", 1.1, 2.0)])
+	if rank("trail") and high <= 0 and far > 0.5 and (trail.is_empty() or absf(trail[-1][0] - x) > 16): trail.append([x, val("trail", 1.1, 2.0)])
 
 # ---------------------------------------------------------------- the roof
 func more_time(s: float) -> void:
@@ -275,6 +317,8 @@ func press() -> void:
 	state = "squish"
 	squish = 0
 	vx = 0
+	high = 0
+	up = 0
 	ev.call("squish")
 
 func squishing(d: float) -> void:
@@ -298,6 +342,8 @@ func reset_floor(again := false) -> void:
 	pressure = 0
 	since = 0
 	vx = 0
+	high = 0
+	up = 0
 	hold = val("tea", 0.7, 1.2)
 	slow = 0
 	clock = 0
@@ -346,7 +392,7 @@ func use_smash() -> bool:
 	drop(room_to_fall(2), "smash", x)
 	return true
 
-func drop(many: int, how: String, hx: float) -> void:
+func drop(many: int, how: String, hx: float, half := 34.0) -> void:
 	var quick := since < 3.2
 	streak = streak + 1 if quick else 0
 	after = how
@@ -360,25 +406,55 @@ func drop(many: int, how: String, hx: float) -> void:
 			if k <= 0: break
 			k -= 1
 			get_treat(q.k, false)
-	var from := x
-	var to: float = hx
-	var next := board(n + 1 + many)
-	if now().chute and how == "hole": to = now().out[0]
-	if not next.is_empty() and next.l != 1: to = clear_x(next, to)
-	elif next.is_empty() or next.l == 1: to = 320.0 if n + 1 + many != 1 else 200.0
-	fall = {p = 0.0, n = many, from = from, to = to, how = how, hole = hx, y = pressure}
+	# He takes his speed along, so he falls in a curve
+	fall = {p = 0.0, n = many, how = how, hole = hx, half = half, y = 0.0, v = maxf(70, -up) if how in ["hole", "double"] else 430.0, press = pressure, chute = now().chute and how == "hole"}
 	if how == "double": doubles += 1
 	state = "fall"
-	vx = 0
+	vx = clampf(vx, -330, 330)
+	high = 0
+	up = 0
 	target = -1 if now().quiet else target
 	ev.call("drop", how)
 	charge(0.09 * many + (0.16 if how == "double" else 0.0) + (0.04 if quick else 0.0) if how in ["hole", "double"] else 0.0)
 
 func falling(d: float) -> void:
-	var was: float = fall.p
-	fall.p = minf(1, fall.p + d / (0.42 if fall.n == 1 else 0.3 * fall.n + 0.06))
-	rolled += d * 130
-	for i in range(1, fall.n): if was < i / float(fall.n) and fall.p >= i / float(fall.n): ev.call("through", i)
+	var was: float = fall.y
+	fall.v = minf(made()[1], fall.v + pull() * d)
+	fall.y += fall.v * d
+	var side := R * minf(size, 1.3)
+	var old := x
+	if fall.chute:
+		# The slide under a quiet floor leads to the middle
+		var q := clampf((fall.y - 20) / 240.0, 0, 1)
+		x = lerpf(x, lerpf(fall.hole, now().out[0], q * q * (3 - 2 * q)), minf(1, d * 14))
+		vx = clampf((x - old) / maxf(d, 0.001), -260, 260)
+	else:
+		# A finger can lean him a little
+		var go := 0.0
+		if target >= 0: go = clampf((target - x) * 5.0, -300, 300)
+		elif keys != 0: go = keys * 300
+		if go != 0: vx = move_toward(vx, go, 420 * d)
+		# Down through two holes, or down on the boss: the way is straight
+		var narrow: bool = fall.how == "double" and fall.y < 300 + SLAB + R or boss()
+		if narrow and fall.y > SLAB: vx = lerpf(vx, (fall.hole - x) * 7, 1 - exp(-d * 9))
+		x += vx * d
+		if x < side or x > WIDE - side:
+			if absf(vx) > 90: ev.call("tock")
+			x = clampf(x, side, WIDE - side)
+			vx *= -0.6
+		# The edges of the hole
+		for i in (2 if fall.how == "double" else 1):
+			if fall.y < i * 300 - 8 or fall.y > i * 300 + SLAB + R - 8: continue
+			# He slides along the edge until he is under it, and then flies on
+			if absf(x - fall.hole) > fall.half:
+				x = fall.hole + signf(x - fall.hole) * fall.half
+				vx *= 1 - 1.5 * d
+	rolled += x - old + signf(vx) * 40 * d
+	for i in range(1, fall.n): if was < i * 300 and fall.y >= i * 300:
+		# Breaking through a floor slows him down
+		if fall.how in ["smash", "drill"]: fall.v *= 0.6
+		ev.call("through", i)
+	fall.p = minf(1, fall.y / (300.0 * fall.n))
 	if fall.p < 1: return
 	land()
 
@@ -389,10 +465,12 @@ func land() -> void:
 	var old := n
 	n += fall.n
 	drops += 1
-	x = fall.to
+	x = clampf(x, R, WIDE - R)
+	var v: float = fall.v
+	var side := vx
 	due.clear()
 	for f in range(old + 1, n + 1):
-		if (f - 1) % 10 + 1 in [3, 7]: due.append("pick")
+		if f < Kit.FLOORS and drops - picked_at >= PICK_EVERY and not "pick" in due: due.append("pick")
 		if f == Kit.FLOORS: due.append("end")
 		elif f % 10 == 0: due.append("stop")
 	if bonked: ev.call("bossbonk", [s, (old % 10) - 7])
@@ -406,8 +484,16 @@ func land() -> void:
 		return
 	reset_floor()
 	state = "roll"
+	if not now().quiet:
+		vx = side * 0.85
+		up = v * made()[2]
 	ev.call("land", how)
 	if due.size(): return next_stop()
+	# Somebody who comes down right over the next hole goes straight on
+	if not now().quiet:
+		up = -v * 0.7
+		if catch_hole(now(), x, true): return
+		up = v * made()[2]
 	arrive(how)
 
 ## Everything that happens when he touches a new floor.
@@ -420,8 +506,13 @@ func arrive(how: String) -> void:
 	# Right on somebody's head
 	for q in b.toys:
 		if q.dead or absf(q.x - x) > R * size + Kit.TOYS[q.k][1] + 8: continue
-		if Kit.TOYS[q.k][2] or q.ice > 0 or giant > 0: pop(q, "bonk")
+		if Kit.TOYS[q.k][2] or q.ice > 0 or giant > 0:
+			pop(q, "bonk")
+			up = maxf(up, 360)
 		else: bump(q)
+	for q in b.boxes: if q.hp > 0 and absf(q.x - x) < R * size + 22:
+		crash(q)
+		up = maxf(up, 300)
 	var dbl := how == "double"
 	if rank("sweep"): for q in b.picks.duplicate(): if absf(q.x - x) < val("sweep", 170, 280): take(b, q)
 	if big(1): for q in b.picks.duplicate(): take(b, q)
@@ -465,6 +556,7 @@ func next_stop() -> void:
 		"pick":
 			swaps = 0
 			deal()
+			picked_at = drops
 			state = "pick"
 		"stop": state = "stop"
 	ev.call(due[0])
@@ -476,7 +568,7 @@ func deal() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("offer-%d-%d-%d" % [seed_, n, swaps])
 	var all: Array = Kit.PARTS.filter(func(p): return rank(p[0]) < 2)
-	if parts.size() <= 1 and n <= 3 and swaps == 0:
+	if parts.size() <= 1 and picked_at == 0 and swaps == 0:
 		offer = ["magnet", "wrap", "ding"].filter(func(p): return rank(p) < 2)
 		if offer.size() == 3: return
 	for i in range(all.size() - 1, 0, -1):
@@ -499,8 +591,11 @@ func deal() -> void:
 func opens(p: Array) -> Array:
 	var f: int = p[1]
 	var out: Array = []
-	if rivets(f) == 3: out.append("B%d" % f)
-	if rivets(f) == 1: for g in 8: if g != f and rivets(g) >= 2: out.append(Kit.pair_key(f, g))
+	# A part always comes with both of its rivets
+	var was := rivets(f)
+	var then := was + 2 - rank(p[0])
+	if was < 4 and then >= 4: out.append("B%d" % f)
+	if was < 2 and then >= 2: for g in 8: if g != f and rivets(g) >= 2: out.append(Kit.pair_key(f, g))
 	return out
 
 func swap_cost() -> int: return [3, 2, 1][rank("belt")]
@@ -511,9 +606,9 @@ func swap() -> bool:
 	deal()
 	return true
 
-func gain(id: String) -> Array:
+func gain(id: String, many := 2) -> Array:
 	var news := opens(Kit.part(id))
-	parts[id] = mini(2, rank(id) + 1)
+	parts[id] = mini(2, rank(id) + many)
 	if id == "wrap":
 		bubble()
 		if rank(id) == 2: bubble()
@@ -655,6 +750,13 @@ func crowd(b: Dictionary, d: float) -> void:
 				q.ice = 1.8
 				ev.call("frost", q)
 			continue
+		# Over them, or down on their heads
+		if high > 46 or high > 14 and up > 0: continue
+		if high > 6 and up < -60:
+			if Kit.TOYS[q.k][2] or q.ice > 0 or giant > 0: pop(q, "bonk")
+			else: bump(q)
+			up = 430
+			continue
 		if giant > 0: pop(q, "crush")
 		elif q.ice > 0 or q.stun > 0: pop(q, "ice" if q.ice > 0 else "bonk")
 		elif q.rest > 0: continue
@@ -664,7 +766,11 @@ func crowd(b: Dictionary, d: float) -> void:
 		elif fast() and pair("04"): pop(q, "crush")
 		else: bump(q)
 	for q in b.boxes:
-		if q.hp <= 0 or absf(q.x - x) > R * size + 22: continue
+		if q.hp <= 0 or absf(q.x - x) > R * size + 22 or high > 44: continue
+		if high > 6 and up < -60:
+			crash(q)
+			up = 380
+			continue
 		if absf(vx) > 230 or rank("boxes") or giant > 0:
 			crash(q)
 			if rank("boxes") == 2: bolts += 1
@@ -739,7 +845,7 @@ func act_boss(b: Dictionary, d: float) -> void:
 	if u.a <= 0 or u.a >= 1: return
 	match boss_move(b):
 		"block":
-			if absf(x - u.lane) < R * size + 34:
+			if absf(x - u.lane) < R * size + 34 and high < 62:
 				x = u.lane + (R * size + 34) * (1 if x > u.lane else -1)
 				vx = 0
 		"slam":
@@ -749,7 +855,7 @@ func act_boss(b: Dictionary, d: float) -> void:
 				ev.call("bump", {x = u.lane, k = "boss"})
 		"wave":
 			var w := lerpf(-40, 680, u.a) if u.turn % 2 == 0 else lerpf(680, -40, u.a)
-			if absf(w - x) < 26 and safe <= 0:
+			if absf(w - x) < 26 and safe <= 0 and high < 36:
 				safe = 0.7
 				vx = (1 if u.turn % 2 == 0 else -1) * 360
 				ev.call("echo", {x = x})
@@ -764,7 +870,7 @@ func boss_push(b: Dictionary) -> float:
 	return 0
 
 # ---------------------------------------------------------------- keeping it
-const KEPT := ["mode", "seed_", "n", "drops", "doubles", "parts", "skin", "hard", "hearts", "shields", "bolts", "smash", "tracks", "pace", "first", "extra", "state", "due", "offer", "swaps", "bonks", "squishes", "wishes", "x", "after"]
+const KEPT := ["mode", "seed_", "n", "drops", "doubles", "parts", "skin", "hard", "hearts", "shields", "bolts", "smash", "tracks", "pace", "first", "extra", "state", "due", "offer", "swaps", "bonks", "squishes", "wishes", "x", "after", "picked_at"]
 func pack() -> Dictionary:
 	var d := {v = 1}
 	for k in KEPT: d[k] = get(k)
@@ -773,6 +879,8 @@ func pack() -> Dictionary:
 	return d
 func unpack(d: Dictionary) -> bool:
 	if int(d.get("v", 0)) != 1: return false
+	# A trip from before the parts were ten drops apart
+	if not d.has("picked_at"): d.picked_at = d.get("drops", 0)
 	for k in KEPT:
 		if not d.has(k): return false
 		var was = get(k)

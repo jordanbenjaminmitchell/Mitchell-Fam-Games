@@ -282,6 +282,7 @@ func _process(d: float) -> void:
 	queue_redraw()
 
 ## A finger rests on something: say what it is. Lifting it still presses, sliding off does not.
+## A card to pick (rest) is only read, so nobody takes one by listening.
 func explain(p: Vector2) -> void:
 	var list := seen()
 	for i in range(list.size() - 1, -1, -1):
@@ -296,6 +297,9 @@ func explain(p: Vector2) -> void:
 		var l := lines(list[i][1])
 		if l.is_empty(): return
 		VoiceManager.stop()
+		if b is BaseButton and b.has_meta("rest"):
+			resting = b
+			b.disabled = true
 		last = list[i][1]
 		last_at = Time.get_ticks_msec()
 		Sound.say_label(l)

@@ -13,15 +13,15 @@ A trip has 80 floors and takes about two minutes in the robot tests. A real kid 
 
 ## Controls
 
-Hold the side you want to roll to. Tap the drill when it's full to smash straight down. On a computer, use the arrow keys and the space bar.
+Hold the side you want to roll to. Swipe up to jump over holes and bad guys, or to come down on their heads. Tap the drill when it's full to smash straight down. On a computer, use the arrow keys (up is jump) and the space bar.
 
 ## What's in it
 
-- **32 parts in 8 families:** wheels, magnets, bells, snow, bubbles, clocks, sparks and stars. Pick one of three about every five floors.
+- **9 marbles that feel different.** Steelie is heavy and drops fast. Galaxy floats and jumps high. They all keep their speed when they fall, so they come down in a curve.
+- **32 parts in 8 families:** wheels, magnets, bells, snow, bubbles, clocks, sparks and stars. Pick one of three after at least ten drops. Hold a card to hear what it does.
 - **28 pairs.** Two families together do something new.
-- **8 big powers.** Four parts from one family turn into one.
+- **8 big powers.** Two parts from one family turn into one.
 - **8 bosses**, one at the end of every stretch.
-- **9 marbles** to find and keep in your jar.
 - **Mister Flat** is the roof. He's grumpy. **Mo** is the worm with the parts.
 
 Easy can't be lost and the other setting gives you 3 hearts. Every floor always has a way through.
