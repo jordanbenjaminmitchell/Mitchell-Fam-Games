@@ -380,13 +380,13 @@ func go():
 	assert(g.stage == "shop" and g.selected == "police_boat" and is_instance_valid(g.shop_bay), "Boat Paint Shop drydock failed to open")
 	g.paint_boats_tab = false
 
-	# 34. Verify Siren City 4.0 Milestone 1: Siren Grand Prix Core Racing Engine (21 Profiles, 5 AI Rivals, Boost Pads & Assist!)
+	# 34. Verify Siren City 4.0 Milestone 1: Siren Grand Prix Core Racing Engine (21 Profiles, 5 Rivals, Boost Pads & Assist!)
 	assert(g.gp.vehicle_profiles.size() >= 21, "Expected >= 21 vehicle Grand Prix profiles, found: %d" % [g.gp.vehicle_profiles.size()])
 	assert(g.gp.tracks.size() >= 1, "Expected Grand Prix tracks loaded")
 	g.open_gp_pick()
 	assert(g.stage == "gp_pick" and g.mode == 6, "Grand Prix racer picker did not open")
 	g.start_gp_race("police_car")
-	assert(g.stage == "gp_race" and g.gp.state == "countdown" and g.gp.rivals.size() == 5, "Grand Prix race failed to start with 5 AI rivals")
+	assert(g.stage == "gp_race" and g.gp.state == "countdown" and g.gp.rivals.size() == 5, "Grand Prix race failed to start with 5 rivals")
 	assert(g.gp.boost_pads.size() >= 4 and g.gp.track_stars.size() >= 6, "Grand Prix track props missing")
 	# Advance past 3-2-1-GO countdown into live racing!
 	for _i in 35:
