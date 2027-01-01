@@ -19,7 +19,7 @@ var roll_level := 0.0
 ## Mood or table id -> file under res://pocket/assets/music/. Every table has its own loop
 ## (made by tools/compose_score.py); the screens between tables keep their tracks.
 const TRACKS := {
-	"title": "velvet-orbit.mp3", "shop": "static-picnic.mp3", "endless": "mass-driver-groove.mp3", "victory": "solar-syncopation.mp3",
+	"title": "velvet-orbit.mp3", "shop": "static-picnic.mp3", "endless": "mass-driver-groove.mp3", "victory": "solar-syncopation.mp3", "over": "over.ogg",
 	# Every board, current and planned (docs/TABLES_SCIENCE.md), by its table id.
 	"local": "boards/the-local.ogg", "frozen": "boards/frozen-lake.ogg", "spring_st": "boards/capacitor.ogg",
 	"drift": "boards/coriolis.ogg", "slate": "boards/old-slate.ogg", "cramped": "boards/faraday-cage.ogg",

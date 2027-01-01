@@ -147,7 +147,7 @@ func _draw() -> void:
 	var c := size / 2
 	match step:
 		"hello":
-			Art.cut_title(self, "Mitchellaneous Games", Vector2(c.x, 96), 92, t)
+			Art.cut_title(self, "Siren City & Friends", Vector2(c.x, 96), 92, t)
 			var who := [-1, 1, -2, 2, -6, 3, -4]
 			var w := minf(170, (size.x - 120) / who.size())
 			for i in who.size():

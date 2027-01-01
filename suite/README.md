@@ -1,4 +1,6 @@
-# Mitchellaneous Games · 2.21.0
+# Siren City & Friends · 3.0.0
+
+By Mitchell Fam Games.
 
 I made this for my boys. I wanted them to be able to do some math, practice reading and drive a fire truck around town. Somewhere along the way I ended up making a pool roguelike too.
 
@@ -6,7 +8,7 @@ Everything works offline. No ads, accounts, tracking or in-app purchases.
 
 **[Android APK](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.apk)** · **[Windows download](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.exe)**
 
-The app shows up as *Mitchellaneous Games* on your device.
+The app is called *Siren City & Friends* now. These downloads are still version 2.21.0 under the old name, *Mitchellaneous Games*, until the 3.0.0 build is up. The code here is 3.0.0.
 
 ## Siren City and Friends
 
@@ -44,8 +46,8 @@ Seven games on two floors. Each cabinet shows the family record and who holds it
 - **Moon Bounce** — Get from the ground to the Moon in as few jumps as possible. You’ll pass planes, weather balloons and the space station at their actual heights.
 - **Snowball Fight** — Build a pyramid of ten snowballs. You can throw them one at a time, but you can also just throw the whole pyramid.
 - **Big Number** — Pick between adding and multiplying to reach 999,999,999 in the fewest blocks. The bigger number on the block isn’t always the better choice.
-- **Pocket Science** — It’s pool, except your chalk has to last nine tables. Try a bank shot, set up a combo or drop a portal in the middle of a shot.
-- **Alchemist Apprentice** — Brew potions and defend your tower for nine nights. Full ends the run if the tower falls. Easy lets you retry the night. In No Rush, enemies only move when you do.
+- **Pocket Science** - It’s pool, except your chalk has to last nine tables. Try a bank shot, set up a combo or drop a portal in the middle of a shot. You pick which table comes next, and every table you clear pays for Research that stays with you. Start on Relaxed if you want to win one first.
+- **Alchemist Apprentice** - Brew potions and defend your tower for nine nights. You pick a charm after every night and spend stardust on a better tower. Find three true names and the Eclipse shows up. Full ends the run if the tower falls. Easy lets you retry the night. In No Rush, enemies only move when you do.
 
 ## [ABC 123 Journey](docs/abc-123-journey.md)
 
@@ -121,6 +123,29 @@ godot --headless --fixed-fps 60 --script tests/test.gd
 `siren/tests`, `blocky/tests`, `pocket/tests` and `alchemy/tests` hold each game's own checks. For Android, install the matching export templates, set the Android SDK and Java paths, then export the Android preset. The Windows preset works the same way, and `FAM_PC=1 godot --headless -s tests/pc.gd` checks its keys and layout on any computer. Keep signing files outside the repository. See [credits](CREDITS.md).
 
 ## Version history
+
+**3.0.0:** a new name, and two arcade games grown into full games.
+- **Siren City & Friends** is the new name, by Mitchell Fam Games. The saved games stay where they are.
+
+**Alchemist Apprentice** has an ending, and a reason to play one more night.
+- **Charms:** after every night, pick one of three. There are 36, from a loose cork to a twin wand, and they stay for the whole run.
+- **Your tower:** every night brings stardust, also when the run is lost. It builds 18 upgrades with 49 levels that stay for good.
+- **Combos and the Moonburst:** send foes home quickly for gold, mana and fast hands. They fill the moon, and a tap on it hits everybody.
+- **Three places:** the woods, the snow and the wild land, each with its own sky.
+- **The Eclipse:** three true names call it. Beat it, and you have finished the game. The other 29 names are there for whoever wants them all.
+- **Dark nights** open after the first name: much tougher, and much more stardust.
+- **Ten new tunes** with real instruments.
+
+**Pocket Science** has a new screen, and it can be won.
+- The score, the Chalk, the Heat and the money are large and on top. The shot is under the right thumb: spin, power, a fine turn and one big button.
+- **Research:** every cleared table brings Notes, also when the run is lost. They buy 20 upgrades with 31 levels that stay for good.
+- **Pick the next table:** two to choose from, each with its own rule and its own prize.
+- **Relaxed** is a new level, for a first win. Classic gives 2 Chalk back after a table, and there are five harder levels above it.
+- The shop, the side bet, the rules and the end of a run are all new pages in large letters.
+
+| ![The Eclipse](docs/alchemist-eclipse.png) | ![Pick a charm](docs/alchemist-charm.png) |
+|---|---|
+| ![Pocket Science](docs/pocket-science.png) | ![Research](docs/pocket-research.png) |
 
 **2.21.0:** 45 new things to do at a rescue, a bigger snowball fight, and a roguelite Alchemist Apprentice.
 - **45 new things to do at a rescue in Siren City, 66 in all.** There were 21. 35 of them are brand new calls, and 10 old calls got a better job. The ambulance weaves through traffic, brushes a hippo's teeth and pulls prickles out of a lion's paw. The police car chases a fox with a box of donuts, clears a traffic jam and pulls down a runaway balloon. The fire truck catches jumping animals in a bouncy net, plays the firehouse bells and gets a bath. The bulldozer rolls a snowman, the crane swings a wrecking ball, the excavator digs up a dinosaur, the mail truck sorts, stamps and throws newspapers, the dump truck hauls pumpkins, and the tow truck changes a tire. None of them has a clock, and none can be lost.

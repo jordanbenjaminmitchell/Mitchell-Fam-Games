@@ -1,6 +1,6 @@
 # Pocket Science - original score
 
-All music is original and instrumental, made from synthesisers and code. No third-party recordings, samples or copied musical themes are used. These assets were created for Pocket Science and may be included, edited and redistributed with the game. No exclusive copyright registration or third-party clearance is represented by this note.
+All music is original and instrumental, made from synthesisers and code. No third-party recordings, samples or copied musical themes are used, except in `over.ogg` (below). These assets were created for Pocket Science and may be included, edited and redistributed with the game. No exclusive copyright registration or third-party clearance is represented by this note.
 
 ## Board score
 
@@ -40,3 +40,5 @@ Regenerate with `py -3.12 tools/compose_score.py` (all boards) or name board ids
 ## Other music
 
 The title screen (`velvet-orbit.mp3`), Pro Shop (`static-picnic.mp3`), endless mode (`mass-driver-groove.mp3`) and victory (`solar-syncopation.mp3`) use tracks from the earlier score in `assets/music/`.
+
+The tune at the end of a run (`over.ogg`) is played by `tools/pocket_over.py` with recorded instruments from tonejs-instruments by Nicholaus P. Brosowsky, under Creative Commons Attribution 3.0, cut, tuned and mixed.

@@ -47,6 +47,6 @@ func _draw() -> void:
 			for i in 32:
 				var a := TAU * i / 32 + (0.0 if P.calm else t * 0.05)
 				P.fit(self, "i_" + g.sim.Campaign.canonical()[i], c + Vector2.from_angle(a) * Vector2(420, 205), Vector2(66, 66), Color(1, 1, 1, 0.9))
-			P.fit(self, "g_stone", c, Vector2(250, 250))
+			P.fit(self, "f_eclipse", c, Vector2(270, 270))
 	P.panel(self, Rect2(60, size.y - 196, size.x - 370, 172), P.CREAM)
 	P.para(self, g.ui("story%d" % (mini(n, 2) + 1)), Rect2(90, size.y - 176, size.x - 430, 134), 34, P.INK)

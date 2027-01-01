@@ -33,8 +33,8 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _set_from(p: Vector2) -> void:
-	var c := size * 0.5
-	var r := minf(size.x, size.y) * 0.5 - 10.0
+	var r := minf(size.x, size.y - 16.0) * 0.5 - 2.0
+	var c := Vector2(size.x * 0.5, r + 2.0)
 	var v := (p - c) / r
 	if v.length() > 0.8:
 		v = v.normalized() * 0.8
@@ -49,8 +49,8 @@ func set_spin(f: float, s: float) -> void:
 
 
 func _draw() -> void:
-	var c := size * 0.5
-	var r := minf(size.x, size.y) * 0.5 - 10.0
+	var r := minf(size.x, size.y - 16.0) * 0.5 - 2.0
+	var c := Vector2(size.x * 0.5, r + 2.0)
 	draw_circle(c + Vector2(3, 4), r, Color(0, 0, 0, 0.35))
 	draw_circle(c, r, Color(0.93, 0.92, 0.88))
 	draw_circle(c + Vector2(-r * 0.3, -r * 0.35), r * 0.35, Color(1, 1, 1, 0.5))
@@ -59,20 +59,20 @@ func _draw() -> void:
 	draw_line(c - Vector2(0, r), c + Vector2(0, r), Color(0, 0, 0, 0.12), 1.0)
 	draw_arc(c, r * 0.8, 0, TAU, 48, Color(0, 0, 0, 0.1), 1.0)
 	var p := c + Vector2(side, -follow) * r * 0.8
-	draw_circle(p, 8.0, Color(0.2, 0.45, 0.85))
-	draw_arc(p, 8.0, 0, TAU, 24, Color(0.05, 0.15, 0.4), 2.0)
+	draw_circle(p, 11.0, Color(0.2, 0.45, 0.85))
+	draw_arc(p, 11.0, 0, TAU, 24, Color(0.05, 0.15, 0.4), 2.0)
 	if font:
-		var label := "CENTER"
+		var label := "Center"
 		if absf(follow) > 0.15 or absf(side) > 0.15:
 			var parts: Array[String] = []
 			if follow > 0.15:
-				parts.append("FOLLOW")
+				parts.append("Follow")
 			elif follow < -0.15:
-				parts.append("DRAW")
+				parts.append("Draw")
 			if side > 0.15:
-				parts.append("RIGHT")
+				parts.append("right")
 			elif side < -0.15:
-				parts.append("LEFT")
-			label = " + ".join(parts)
-		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		draw_string(font, Vector2(c.x - w * 0.5, size.y - 0.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, PocketPaper.INK)
+				parts.append("left")
+			label = " ".join(parts)
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		draw_string(font, Vector2(c.x - w * 0.5, size.y - 0.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, PocketPaper.INK)

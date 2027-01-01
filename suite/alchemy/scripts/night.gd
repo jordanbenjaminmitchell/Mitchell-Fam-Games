@@ -12,6 +12,7 @@ const ANCHOR_PIC := {anchor_master_candle = "g_candle", anchor_random_potions = 
 const PAGE_PIC := [["spellPush", "i_Air"], ["spellChain", "m_Chain"], ["spellEcho", "m_EchoOrb"], ["bruiserSpell", "i_Iron"], ["brewOutput", "g_belt"], ["splitBrewBonus", "g_belt"], ["freeComboTest", "g_steam"], ["startTurretCore", "g_whole"], ["manaOnKill", "g_mana"], ["scouting", "g_scope"], ["rerolls", "g_dice"], ["potion_field_time", "g_hour"], ["shatterDamage", "i_Vitriol"], ["spellGold", "g_coin"], ["killHaste", "g_hour"], ["potionHaste", "g_cork"], ["lanceDamage", "m_Lance"], ["lanceDiscount", "m_Lance"], ["lanceBurn", "m_Lance"], ["spellBurn", "i_Fire"], ["spellSlow", "i_Water"], ["spellCrit", "g_lens"], ["spellCooldown", "g_hour"], ["spellRadius", "g_lens"], ["spellDamage", "m_Lance"], ["maxMana", "g_mana"]]
 ## What happens behind each door, in a few words.
 const SUB := {brew = "Make %d bottles", gather = "Find a new one", mix = "Two make a new one", read = "Learn a power", turret = "Make it better", shop = "Spend your gold", deal = "Win extra gold", tech = "Learn one trick", book = "All you found"}
+const SHELVES := [["bottles", "Bottles"], ["charms", "Charms"], ["foes", "Foes"], ["magic", "Magic"]]
 const NAMES := {brew = "Brew", gather = "Gather", mix = "Mix", read = "Read", turret = "Turret", shop = "Shop", book = "My Book", tonight = "Tonight", deal = "A Deal", tech = "One Trick", anchor = "Time Anchor"}
 var g
 var s
@@ -131,6 +132,7 @@ func fill() -> void:
 						q.foes = []
 						if not known: q.merge({name = "?", line = "You have not made this one yet.", good = "", dark = true, voice = "", tag = ""}, true)
 						items.append(q)
+				"charms": for k in g.words.charms: items.append({id = k, pic = "h_" + k, name = g.words.charms[k][0], line = g.words.charms[k][1], star = k in s.charms, voice = "h_" + k})
 				"foes": for k in g.words.foes: items.append({id = k, pic = "f_" + k, name = g.words.foes[k][0], line = g.words.foes[k][1], star = false, voice = "f_" + k})
 				"magic": for k in g.words.magic: items.append({id = k, pic = "m_" + k, name = s.Night.SPELLS[k].label, line = g.words.magic[k][0], small = "Costs %d mana" % s.Night.SPELLS[k].cost, star = k in s.unlocked_spells, voice = "m_" + k})
 	if mode in ["gather", "brew"]:
@@ -182,9 +184,9 @@ func build() -> void:
 	near = Rect2(size.x - 440, top + 8, 420, size.y - top - 28)
 	list_at = Rect2(20, top + 8, size.x - 480, size.y - top - 28)
 	if mode == "book":
-		var tabs := [["bottles", "Bottles", P.BLUE], ["foes", "Foes", P.RED], ["magic", "Magic", P.PURPLE]]
-		for i in 3:
-			var b := add(Key.make(Rect2(size.x - 600 + i * 196, 18, 184, 76), "", tabs[i][1], tabs[i][2], func():
+		var tabs := [["bottles", "Bottles", P.BLUE], ["charms", "Charms", P.ORANGE], ["foes", "Foes", P.RED], ["magic", "Magic", P.PURPLE]]
+		for i in 4:
+			var b := add(Key.make(Rect2(size.x - 716 + i * 176, 18, 166, 76), "", tabs[i][1], tabs[i][2], func():
 				tap()
 				shelf = tabs[i][0]
 				leaf = 0
@@ -407,7 +409,7 @@ func station(q: Array, r: Rect2) -> void:
 			# The new faces first, then the biggest crowds. Tap to see everybody
 			var list: Array = s.night_forecast()
 			var met: Array = g.set_up.get("met", [])
-			list.sort_custom(func(a, c): return [a.kind in met, -a.count] < [c.kind in met, -c.count])
+			list.sort_custom(func(a, c): return [a.kind != "eclipse", a.kind in met, -a.count] < [c.kind != "eclipse", c.kind in met, -c.count])
 			var more: int = maxi(0, list.size() - 6)
 			if list.any(func(a): return not a.kind in met):
 				P.star(z, Vector2(176, 33 + dip), 12)
@@ -546,7 +548,7 @@ func _draw() -> void:
 	if at != "": closeup(item(at))
 
 func head() -> void:
-	var words: String = "Night %d of 9" % s.day if mode == "home" else NAMES[mode]
+	var words: String = ("The last night" if s.finale else "Night %d of 9" % s.day) if mode == "home" else NAMES[mode]
 	P.title(self, words, Vector2(126 + P.font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 54).x * 0.56, 58), 54, t)
 	if mode == "home":
 		# The name this run is for
@@ -560,7 +562,7 @@ func head() -> void:
 	# The candles that are left
 	var most: int = maxi(2 + int(s.bonuses.get("night_actions", 0)), s.actions)
 	for i in most: P.fit(self, "g_candle" if most - i <= s.actions else "g_candle_out", Vector2(x - 40 - i * 56, 54 + (0.0 if P.calm else sin(t * 3 + i) * 2)), Vector2(76, 80))
-	if mode in ["home", "gather", "brew", "read", "turret", "mix", "tech"]: P.text(self, ["No candles left", "1 thing to do", "2 things to do", "3 things to do"][mini(3, s.actions)], Vector2(x - 40 - (most - 1) * 28, 102), 21, P.INK, true)
+	if mode in ["home", "gather", "brew", "read", "turret", "mix", "tech"]: P.text(self, "No candles left" if s.actions <= 0 else "1 thing to do" if s.actions == 1 else "%d things to do" % s.actions, Vector2(x - 40 - (most - 1) * 28, 102), 21, P.INK, true)
 
 func chip(x: float, pic: String, words: String, col: Color) -> float:
 	var w := 74 + P.wide(words, 32)
@@ -574,6 +576,17 @@ func belt() -> void:
 	var y := size.y - 16 - 0.0
 	var h := (size.y - 118) * 0.58 * 0.56 - 44
 	var r := Rect2(20, size.y - 16 - h, size.x - 420, h)
+	if not s.charms.is_empty():
+		# The charms hang on the right end of the shelf
+		var per: int = ceili(s.charms.size() / 2.0) if s.charms.size() > 2 else s.charms.size()
+		var two: bool = s.charms.size() > 2
+		var cell := (h - 12) / (2.0 if two else 1.0)
+		cell = minf(cell, 74)
+		var wide: float = per * cell + 20
+		r.size.x -= wide + 10
+		var q := Rect2(r.end.x + 10, r.position.y, wide, h)
+		P.panel(self, q, Color("2a2550"))
+		for i in s.charms.size(): P.fit(self, "h_" + s.charms[i], Vector2(q.position.x + 10 + cell * (i % per + 0.5), q.get_center().y + (0.0 if not two else (int(i / float(per)) - 0.5) * cell)), Vector2(cell - 6, cell - 6))
 	P.panel(self, r, Color("8a5a3a"))
 	P.panel(self, r.grow_individual(-8, -8, -8, -8), Color("6b4228"), false)
 	var list: Array = s.stock.keys().filter(func(k): return s.stock[k] > 0)

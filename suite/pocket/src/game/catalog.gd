@@ -444,8 +444,10 @@ const BET_STAKES := [4, 4, 8, 8, 12, 12, 16, 16, 20]
 
 
 ## Handicaps: optional difficulty, each level including every rule before it.
+const RELAXED := {"name": "Relaxed", "desc": "3 more Chalk, 3 back after a table, lower targets, wider pockets."}
+static func level_of(h: int) -> Dictionary: return RELAXED if h < 0 else HANDICAPS[mini(h, HANDICAPS.size() - 1)]
 const HANDICAPS := [
-	{"name": "Scratch Player", "desc": "The game as designed."},
+	{"name": "Classic", "desc": "The game as designed."},
 	{"name": "Worn Cloth", "desc": "Table targets are 15% higher."},
 	{"name": "Short Chalk", "desc": "Start with 1 less Chalk."},
 	{"name": "Dear Prices", "desc": "Everything in the Pro Shop costs $1 more."},

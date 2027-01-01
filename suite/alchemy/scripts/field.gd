@@ -6,7 +6,7 @@ const Key := preload("res://alchemy/scripts/key.gd")
 const Siege := preload("res://alchemy/engine/siege.gd")
 const Help := preload("res://alchemy/scripts/help.gd")
 const Setups := preload("res://alchemy/engine/potion_setups.gd")
-const TALL := {minion = 58, runner = 58, bruiser = 88, warden = 62, regenerator = 64, healer = 60, veil = 64, ram = 68, scribe = 62, rival = 84, shield = 72, flyer = 58, construct = 92, burrower = 56, summoner = 64, siphon = 56, bomber = 54, splitter = 62, phantom = 64, harrier = 62, spitter = 62}
+const TALL := {minion = 58, runner = 58, bruiser = 88, warden = 62, regenerator = 64, healer = 60, veil = 64, ram = 68, scribe = 62, rival = 84, shield = 72, flyer = 58, construct = 92, burrower = 56, summoner = 64, siphon = 56, bomber = 54, splitter = 62, phantom = 64, harrier = 62, spitter = 62, eclipse = 170}
 const CHEERS := {shattered = "Crack!", pull_followup = "Combo!", armor_followup = "Soft spot!", steam_combo = "Steam!", shatter_combo = "Shatter!", echo_combo = "Again!", wet_combo = "Steam!", ignited = "Whoosh!", exposed = "Found you!", interrupted = "Stopped!", call = "Stopped!", drain = "Stopped!", spit = "Stopped!", dive = "Stopped!", fuse_pause = "Stopped!", fuse_slow = "Fizzle!", fuse_stop = "Fizzle!", blast_half = "Small boom!"}
 const DOCK := 128.0
 var g
@@ -41,6 +41,8 @@ var banner_t := 0.0
 var stranger := ""            # a foe that was never met before, on a card
 var card: Control
 var card_t := 0.0
+var combo_t := 0.0            # how long since the last one
+var flash := 0.0
 var back_drop := Node2D.new()
 var rng := RandomNumberGenerator.new()
 
@@ -56,7 +58,7 @@ func _ready() -> void:
 	fit()
 	for e in s.schedule: P.pic("f_" + e.kind)
 	for b in s.stock: if s.stock[b] > 0: P.pic("b_" + b)
-	g.sounds.tune("rival" if s.day in [3, 6, 9] else "siege")
+	g.sounds.tune("eclipse" if s.finale else "rival" if s.day in [3, 6, 9] else "siege" if s.day < 4 else "storm" if s.day < 7 else "eclipse")
 	s.set_pace()
 	tempo = s.pace
 	wait_for_me = g.on("norush", false)
@@ -96,13 +98,14 @@ func make_slots() -> void:
 	slots.append([Rect2(14, y, 118, h), "Spell"])
 	slots.append([Rect2(140, y, 104, h), "Turret"])
 	slots.append([Rect2(size.x - 118, y, 104, h), "bulb"])
+	slots.append([Rect2(size.x - 232, y, 106, h), "moon"])
 	var all: Array = bottles()
 	for m in s.unlocked_spells: all.append(m)
 	var x := 262.0
-	var room := int((size.x - 128 - x) / 104.0)
+	var room := int((size.x - 242 - x) / 104.0)
 	if all.size() > room:
 		room -= 1
-		slots.append([Rect2(size.x - 128 - 92, y, 88, h), "more"])
+		slots.append([Rect2(size.x - 242 - 92, y, 88, h), "more"])
 	var pages := maxi(1, ceili(all.size() / float(maxi(1, room))))
 	tray = posmod(tray, pages)
 	for i in room:
@@ -117,6 +120,7 @@ func press_slot(what: String) -> void:
 			make_slots()
 			g.sounds.play("tap")
 		"bulb": helper()
+		"moon": moonburst()
 		"Turret":
 			if s.deployments_left > 0 and s.turret.life <= 0:
 				chosen = "Turret" if chosen != "Turret" else "Spell"
@@ -148,6 +152,15 @@ func helper() -> void:
 	fx.append({what = "bulb", p = q.point, t = 0.0, long = 0.7})
 	use(q.kind, q.point)
 
+## Everybody out there gets a big push from the moon. Foes that are sent home fill it up again.
+func moonburst() -> void:
+	if over >= 0 or not s.Boons.fire_burst(s):
+		if over < 0:
+			g.sounds.play("knock")
+			tell("Send more foes home to fill the moon")
+		return
+	budget = 2.0
+
 # ---------------------------------------------------------------- fingers
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
@@ -178,9 +191,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	if not e.pressed or e.echo or resting or card or over >= 0: return
 	if e.keycode == KEY_SPACE: helper()
+	elif e.keycode == KEY_M: moonburst()
 	elif e.keycode == KEY_P: rest()
 	elif e.keycode >= KEY_1 and e.keycode <= KEY_9:
-		var list: Array = slots.filter(func(q): return not q[1] in ["bulb", "more"])
+		var list: Array = slots.filter(func(q): return not q[1] in ["bulb", "moon", "more"])
 		if e.keycode - KEY_1 < list.size(): press_slot(list[e.keycode - KEY_1][1])
 	else: return
 	get_viewport().set_input_as_handled()
@@ -238,6 +252,8 @@ func step(d: float) -> void:
 	note_t = maxf(0, note_t - d)
 	banner_t = maxf(0, banner_t - d)
 	help_rest = maxf(0, help_rest - d)
+	combo_t += d
+	flash = maxf(0, flash - d * 1.6)
 	for f in fx: f.t += d
 	fx = fx.filter(func(f): return f.t < f.long)
 	for f in gone:
@@ -265,7 +281,7 @@ func step(d: float) -> void:
 		var old = seen.get(e.id)
 		if old == null:
 			old = {x = e.x, y = e.y, kind = e.kind, hit = 0.0, born = 0.0}
-			if e.x < 900 and e.kind != "rival": fx.append({what = "puff", p = Vector2(e.x, e.y - 20), t = 0.0, long = 0.6, r = 34})
+			if e.x < 900 and not e.kind in ["rival", "eclipse"]: fx.append({what = "puff", p = Vector2(e.x, e.y - 20), t = 0.0, long = 0.6, r = 34})
 		old.hit = maxf(0, old.hit - d)
 		old.born += d
 		old.x = e.x
@@ -298,7 +314,7 @@ func meet() -> void:
 	if card or resting or over >= 0 or s.phase != "siege" or finger != -9 or chosen != "Spell": return
 	var met: Array = g.set_up.get("met", [])
 	for e in s.enemies:
-		if e.hp <= 0 or e.x > 870 or e.kind in met or not g.words.foes.has(e.kind): continue
+		if e.hp <= 0 or e.x > (932 if e.kind == "eclipse" else 870) or e.kind in met or not g.words.foes.has(e.kind): continue
 		met.append(e.kind)
 		g.set_up.met = met
 		g.Keep.keep_settings(g.set_up)
@@ -406,6 +422,52 @@ func events() -> void:
 				tell("The rival ran away!")
 				g.say(["u_routed"])
 				g.sounds.play("win", 1.2)
+			"combo":
+				combo_t = 0.0
+				fx.append({what = "word", p = e.pos - Vector2(0, 84), s = ["Nice!", "Great!", "Wow!", "Amazing!"][mini(3, int(e.n / 5) - 1)], t = 0.0, long = 1.0})
+				g.sounds.play("coin", minf(1.6, 0.9 + e.n * 0.02))
+			"frenzy":
+				tell("Fast hands! Zap, zap, zap!")
+				g.sounds.play("win", 1.5)
+			"burst_ready":
+				g.sounds.play("bong", 1.4)
+				if not g.set_up.get("moon", false) and g.sounds.quiet():
+					g.set_up.moon = true
+					g.Keep.keep_settings(g.set_up)
+					g.say(["u_burst"])
+			"burst":
+				flash = 1.0
+				shake = 1.0
+				g.sounds.play("win", 0.8)
+				g.sounds.play("thud", 0.6)
+				fx.append({what = "ring", p = s.ORIGIN, t = 0.0, long = 0.9})
+			"sky_bolt":
+				fx.append({what = "sky", p = e.pos, t = 0.0, long = 0.3})
+				g.sounds.play("thud", 1.3)
+			"gift":
+				tell("A surprise: " + s.POTIONS[e.kind].label + "!")
+				g.sounds.play("sparkle")
+				make_slots()
+			"bottle_back": fx.append({what = "word", p = Vector2(250, 300), s = "Not used up!", t = 0.0, long = 1.0})
+			"last_stand":
+				tell("The tower gets up again!")
+				g.say(["u_standup"])
+				flash = 0.6
+			"beam_tell":
+				tell("Hit the Eclipse to stop its beam!")
+				g.sounds.play("bong", 0.5)
+			"beam_stopped":
+				fx.append({what = "word", p = e.pos - Vector2(0, 150), s = "Stopped!", t = 0.0, long = 1.2})
+				g.sounds.play("boing", 0.8)
+				if g.sounds.quiet(): g.say(["u_beam"])
+			"beam":
+				fx.append({what = "beam", p = e.pos - Vector2(0, 60), t = 0.0, long = 0.5})
+				shake = 1.5
+				g.sounds.play("thud", 0.5)
+			"boss_call":
+				tell("It calls for help!")
+				if g.sounds.quiet(): g.say(["u_call"])
+				g.sounds.play("whoosh", 0.5)
 			"synergy_discovered": tell("New trick: " + s.Synergies.DATA[e.id].title + "!")
 			"contract_counter_done": tell("Deal done!")
 	s.events.clear()
@@ -457,26 +519,31 @@ func back() -> bool:
 	return true
 
 # ---------------------------------------------------------------- drawing
+## Three places to hold: the woods, the snow and the wild land. The last night is in the dark.
+func place_no() -> int: return 1 if s.day < 4 else 2 if s.day < 7 else 3
 func paint_back() -> void:
 	var q := back_drop
+	var no := place_no()
+	var end := "" if no == 1 else str(no)
+	var dim := Color(0.55, 0.5, 0.72) if s.finale else Color.WHITE
 	var road := px(Vector2(30, 430)).y
-	var sky := P.pic("night")
+	var sky := P.pic("night" + end)
 	var z := maxf(size.x / sky.get_width(), road / sky.get_height() * 1.05)
-	q.draw_texture_rect(sky, Rect2(0, road - sky.get_height() * z * 0.98, sky.get_width() * z, sky.get_height() * z), false)
+	q.draw_texture_rect(sky, Rect2(0, road - sky.get_height() * z * 0.98, sky.get_width() * z, sky.get_height() * z), false, dim)
 	for n in [["far", 0.72, 8], ["wood", 0.66, 6]]:
-		var tx := P.pic(n[0])
+		var tx := P.pic(n[0] + end)
 		var h: float = tx.get_height() * n[1] * k * 0.62
 		var w := h * tx.get_width() / tx.get_height()
 		var x := -120.0
 		while x < size.x:
-			q.draw_texture_rect(tx, Rect2(x, road - h + n[2], w, h), false)
+			q.draw_texture_rect(tx, Rect2(x, road - h + n[2], w, h), false, dim)
 			x += w
 	var gr := P.pic("ground")
 	var gh := size.y - road
 	var gw := gh * gr.get_width() / gr.get_height() * 0.9
 	var x2 := 0.0
 	while x2 < size.x:
-		q.draw_texture_rect(gr, Rect2(x2, road, gw, gh), false)
+		q.draw_texture_rect(gr, Rect2(x2, road, gw, gh), false, [Color.WHITE, Color(1.35, 1.5, 1.75), Color(1.05, 0.72, 0.66)][no - 1] * dim)
 		x2 += gw
 	if s.day >= 3:
 		# The bridge for those who come along the top
@@ -529,8 +596,10 @@ func _draw() -> void:
 	for p in s.projectiles: flying(p)
 	for f in fx: effect(f)
 	weather()
+	if flash > 0: draw_rect(Rect2(0, 0, size.x, base), Color(0.86, 0.8, 1.0, 0.55 * flash))
 	aiming()
 	hud()
+	combo_words()
 	dock()
 	if note_t > 0 and over < 0: P.text(self, note, Vector2(size.x / 2, 152), 34, P.INK, true)
 	elif chosen != "Spell" and over < 0: P.text(self, about(), Vector2(size.x / 2, 152), P.size_for(about(), size.x - 760, 28, 20), P.INK, true)
@@ -610,7 +679,30 @@ func helper_out(c: Dictionary) -> void:
 		P.fit(self, "c_" + c.kind, at - Vector2(0, (34 + high) * k - bob), Vector2.ONE * 74 * k)
 	P.ring(self, at + Vector2(0, 8), 20 * k, P.GOLD, 4, 0.5, -PI / 2, -PI / 2 + TAU * left)
 
+## The Eclipse hangs over the road. Its rays grow while it gathers light.
+func boss(e: Dictionary) -> void:
+	var m: Dictionary = seen[e.id]
+	var c := px(Vector2(m.x, m.y - 46)) + Vector2(0, 0.0 if P.calm else sin(t * 1.3) * 8)
+	var r := 86.0 * k
+	var full := 0.0 if e.tell < 0 else 1.0 - clampf(e.tell / 2.6, 0, 1)
+	P.shadow(self, px(Vector2(m.x, 448)), r * 1.9, 0.9)
+	if e.tell >= 0:
+		for i in 14:
+			var d := Vector2.from_angle(TAU * i / 14 + (0.0 if P.calm else t * 0.7))
+			draw_colored_polygon(PackedVector2Array([c + d.rotated(-0.1) * r * 0.7, c + d * r * (1.1 + full * 0.9), c + d.rotated(0.1) * r * 0.7]), Color(P.GOLD.lerp(P.RED, full), 0.75))
+		draw_line(c, px(Vector2(150, 330)), Color(P.RED, 0.15 + full * 0.35), 4 + full * 16, true)
+	var hit: float = m.hit
+	draw_set_transform(c, 0.0 if P.calm else sin(t * 0.8) * 0.05, Vector2.ONE * (1.0 + (0.05 if hit > 0 else 0.0) + full * 0.08))
+	P.fit(self, "f_eclipse", Vector2.ZERO, Vector2.ONE * r * 2.3, Color(1.5, 1.5, 1.5) if hit > 0.05 else Color.WHITE)
+	draw_set_transform(Vector2.ZERO)
+	if e.tell >= 0:
+		var left := 1.0 - clampf(e.tell_hurt / 60.0, 0, 1)
+		P.panel(self, Rect2(c.x - 110, c.y - r * 1.25 - 54, 220, 48), P.CREAM, true)
+		draw_rect(Rect2(c.x - 100, c.y - r * 1.25 - 22, 200 * left, 9), P.RED)
+		P.text(self, "Hit it now!", Vector2(c.x, c.y - r * 1.25 - 38), 27, P.RED)
+
 func foe(e: Dictionary) -> void:
+	if e.kind == "eclipse": return boss(e)
 	var m: Dictionary = seen[e.id]
 	var h: float = TALL.get(e.kind, 60) * k * (0.72 if e.max_hp <= 24 else 1.0)
 	var foot := px(Vector2(m.x, m.y + 4))
@@ -653,7 +745,7 @@ func foe(e: Dictionary) -> void:
 	elif e.confuse > 0 or e.stun > 0.2: for i in 3: draw_colored_polygon(P.star_points(head + Vector2(cos(t * 6 + i * 2.1) * 20, sin(t * 6 + i * 2.1) * 6 - 6), 7), P.GOLD)
 	# Something is about to happen: a burst with a mark in it that fills up
 	var telling: bool = e.windup >= 0 and (e.kind == "rival" or e.role_state == "tell") or e.role_state == "charge"
-	if telling and not still or telling and P.calm:
+	if (telling and not still or telling and P.calm) and e.kind != "eclipse":
 		var c := head - Vector2(0, 24)
 		var beat := 1.0 + (0.0 if P.calm else sin(t * 14) * 0.1)
 		draw_colored_polygon(P.star_points(c, 25 * beat, 0.66, 9), P.INK)
@@ -706,6 +798,13 @@ func effect(f: Dictionary) -> void:
 			P.fit(self, "g_coin", c - Vector2(0, 50 * q * k), Vector2.ONE * 19 * k, Color(1, 1, 1, 1 - q * q))
 		"puff": P.fit(self, "g_steam", c, Vector2.ONE * f.r * 2 * k * (0.6 + q * 0.6), Color(0.86, 0.8, 1, 0.9 * (1 - q)))
 		"bolt": draw_line(px(f.from), c, Color(tint(f.kind).lightened(0.3), 1 - q), 6 * (1 - q) + 2, true)
+		"ring":
+			for i in 3: P.ring(self, c, size.x * (q - i * 0.07), Color([P.CREAM, P.GOLD, Color("b895ff")][i], 0.9 * (1 - q)), 26 * (1 - q) + 4)
+		"sky": draw_polyline(PackedVector2Array([Vector2(c.x + 40, 0), Vector2(c.x - 26, c.y * 0.45), Vector2(c.x + 24, c.y * 0.5), c]), Color(P.GOLD, 1 - q), 13 * (1 - q) + 3)
+		"beam":
+			var to := px(Vector2(150, 330))
+			draw_line(c, to, Color(P.RED, 1 - q), 46 * (1 - q) + 4, true)
+			draw_line(c, to, Color(P.CREAM, 1 - q), 20 * (1 - q) + 2, true)
 		"bulb": P.ring(self, c, 60 * (1 - q) * k + 8, P.GOLD, 6)
 		"word":
 			var sz := int(34 * (1.0 + 0.3 * maxf(0, 0.2 - q) * 5))
@@ -750,6 +849,20 @@ func aiming() -> void:
 	for i in range(0, 18, 2): draw_line(arc[i], arc[i + 1], Color(P.CREAM, 0.8), 5, true)
 	if n > 1: P.text(self, str(n), c - Vector2(0, r * k + 26), 36, P.INK, true)
 
+## The combo: how many foes went home in a row, and how long there is for the next one.
+func combo_words() -> void:
+	if s.combo < 3 or over >= 0: return
+	var c := Vector2(size.x - 118 if not s.finale else size.x * 0.36, 236)
+	var big := 1.0 + 0.35 * maxf(0, 1 - combo_t * 5)
+	var col: Color = P.RED if s.frenzy > 0 else P.ORANGE if s.combo >= 10 else P.GOLD
+	draw_colored_polygon(P.star_points(c + Vector2(2, 6), 88, 0.8, 12), P.SHADE)
+	draw_colored_polygon(P.star_points(c, 88, 0.8, 12, 0.0 if P.calm else t * 0.4), col)
+	P.text(self, "x%d" % s.combo, c - Vector2(0, 10), int(56 * big), P.CREAM if col != P.GOLD else P.INK)
+	P.text(self, "Combo", c + Vector2(0, 30), 23, P.CREAM if col != P.GOLD else P.INK)
+	var w := 96.0
+	draw_rect(Rect2(c.x - w / 2, c.y + 46, w, 8), Color(P.INK, 0.3))
+	draw_rect(Rect2(c.x - w / 2, c.y + 46, w * clampf(s.combo_left / (s.Boons.COMBO_TIME + s.bonuses.get("comboTime", 0)), 0, 1), 8), P.CREAM)
+
 func bar(at: Vector2, w: float, pic: String, part: float, col: Color, label: String) -> void:
 	P.panel(self, Rect2(at, Vector2(w, 46)), P.CREAM)
 	draw_rect(Rect2(at + Vector2(42, 11), Vector2(w - 52, 24)), Color("d9ceb6"))
@@ -773,12 +886,14 @@ func hud() -> void:
 	P.fit(self, "i_Sun", Vector2(r.end.x + 4, r.position.y + 14), Vector2(66, 66))
 	P.fit(self, "f_minion", r.position + Vector2(r.size.x * s.clock / 30.0, 10), Vector2(46, 46))
 	P.panel(self, Rect2(size.x - 190, 16, 172, 60), P.PURPLE)
-	P.text(self, "Night %d" % s.day, Vector2(size.x - 104, 44), 32)
+	P.text(self, "Night %d" % s.day if not s.finale else "Last night", Vector2(size.x - 104, 44), 32 if not s.finale else 27)
 	var where: String = "Wave %d of 3" % s.wave()
 	if s.held > 0: where = "The next wave is waiting"
 	elif wait_for_me and s.pace <= 0: where = "Foes wait for you"
+	elif s.finale: where = "Beat the Eclipse, and the sun comes up"
 	elif s.wave() == 3: where = "Last wave, till the sun is up"
-	P.text(self, where, Vector2(r.get_center().x, r.end.y + 28), 24, P.CREAM)
+	if not s.Boons.boss_alive(s): P.text(self, where, Vector2(r.get_center().x, r.end.y + 28), 24, P.CREAM)
+	for e in s.enemies: if e.kind == "eclipse": bar(Vector2(r.get_center().x - 260, r.end.y + 12), 520, "f_eclipse", e.hp / e.max_hp, P.RED, "The Eclipse")
 	if not s.rival.is_empty() and s.rival.hp > 0 and s.rival_outcome == "active":
 		var w := 300.0
 		var at := Vector2(size.x - w - 18, 88)
@@ -803,6 +918,9 @@ func dock() -> void:
 			"bulb":
 				base_col = P.PURPLE
 				blocked = help_rest > 0
+			"moon":
+				base_col = Color("2a2550")
+				if s.burst >= 100: P.panel(self, r.grow(6 + (0.0 if P.calm else sin(t * 7) * 3)), P.GOLD)
 			"more": base_col = P.BLUE
 			_: if s.Night.SPELLS.has(what): base_col = Color("d6cbe8")
 		P.panel(self, r, base_col)
@@ -821,6 +939,23 @@ func dock() -> void:
 				draw_rect(Rect2(l + Vector2(-11, 22), Vector2(22, 15)), P.CREAM)
 				if not blocked: for i in 5: draw_line(l + Vector2.from_angle(PI + i * PI / 4) * 31, l + Vector2.from_angle(PI + i * PI / 4) * 41, P.CREAM, 5, true)
 				P.text(self, "Help", Vector2(c.x, r.end.y - 14), 20, P.CREAM)
+			"moon":
+				var full: float = s.burst / 100.0
+				var m := c - Vector2(0, 12)
+				draw_circle(m, 32, Color("4b4272"), true, -1, true)
+				if full >= 1:
+					draw_colored_polygon(P.star_points(m, 38, 0.8, 12, 0.0 if P.calm else t), P.GOLD)
+					draw_circle(m, 28, Color("fbe59a"), true, -1, true)
+				else:
+					# The moon fills from below
+					var pts := PackedVector2Array()
+					var level := m.y + 32 - 64 * full
+					for i in 41:
+						var a := TAU * i / 40
+						var q2 := m + Vector2.from_angle(a) * 32
+						pts.append(Vector2(q2.x, maxf(q2.y, level)))
+					if full > 0.04: draw_colored_polygon(pts, Color("fbe59a"))
+				P.text(self, "Moon" if full < 1 else "Burst!", Vector2(c.x, r.end.y - 14), 20 if full < 1 else 23, P.CREAM)
 			"more": draw_colored_polygon(PackedVector2Array([c + Vector2(-16, -22), c + Vector2(20, 0), c + Vector2(-16, 22)]), P.CREAM)
 			_:
 				if s.POTIONS.has(what):

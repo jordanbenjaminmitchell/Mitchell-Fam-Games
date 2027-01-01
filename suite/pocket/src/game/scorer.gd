@@ -36,6 +36,7 @@ static func start_chain(ctx: Dictionary) -> float:
 		c += minf(3.0, 0.5 * int(ctx.get("removed", 0)))
 	if ctx.get("beacon", false):
 		c += 2.0   # Americium Beacon
+	c += float(ctx.get("chain0", 0.0))   # Research: Quick Chain
 	return c
 
 
@@ -190,7 +191,7 @@ static func _charge_eight(ctx: Dictionary, out: Dictionary) -> void:
 	if perks.has("hushmoney"):
 		out.eight_fine = -3   # Silver Tongue: it pays you instead
 	else:
-		out.penalty = int(ceil(float(ctx.get("target", 0)) * Catalog.EIGHT_PENALTY))
+		out.penalty = int(ceil(float(ctx.get("target", 0)) * (0.05 if ctx.get("soft8", false) else Catalog.EIGHT_PENALTY)))
 
 
 ## Second pass: replay the shot in order, paying each ball as it drops.
@@ -347,7 +348,7 @@ static func _pay(ctx: Dictionary, events: Array, pots: Array, toucher: Dictionar
 		if facts.clean:
 			out.cleans += 1
 		if k == hot or all_hot:
-			x *= 3.0 if perks.has("heat") else 2.0
+			x *= (3.0 if perks.has("heat") else 2.0) * (1.5 if ctx.get("hotter", false) else 1.0)
 			tags.append("Hot pocket")
 			out.hot_pots += 1
 			_step(steps, "Hot pocket", "hot", snap, value, x, pre_chain)

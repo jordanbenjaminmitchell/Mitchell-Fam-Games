@@ -1,5 +1,5 @@
 extends RefCounted
-## Cut paper: the look of the Mitchellaneous Games. Everything is drawn from here.
+## Cut paper: the look of the Mitchell Fam Games. Everything is drawn from here.
 const INK := Color("2a2622")
 const CREAM := Color("fbf3e0")
 const RED := Color("c4472d")

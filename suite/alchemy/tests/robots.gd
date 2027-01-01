@@ -10,28 +10,67 @@ var rng := RandomNumberGenerator.new()
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	var runs := int(a[0]) if a.size() else 6
-	for q in [["child", true], ["grown", true], ["child", false], ["grown", false]]:
+	# who, easy, dark, stardust spent on the tower
+	for q in [["child", true, false, 0], ["grown", true, false, 0], ["child", false, false, 0], ["child", false, false, 150], ["grown", false, false, 0], ["grown", false, true, 0], ["grown", false, true, 200]]:
+		if a.size() > 1 and a[1] != "all" and not a[1].split(",").has(str([["child", true, false, 0], ["grown", true, false, 0], ["child", false, false, 0], ["child", false, false, 150], ["grown", false, false, 0], ["grown", false, true, 0], ["grown", false, true, 200]].find(q))): continue
 		var ends := []
-		var hearts := []
 		var wins := 0
+		var dust := []
+		var hearts := []
 		for i in runs:
 			rng.seed = 100 + i * 17
 			var route: String = Siege.Campaign.PLAYABLE[(i * 5) % 32]
 			var s := Siege.new(500 + i * 31)
 			s.gentle = q[1]
+			s.dark = q[2]
+			s.Boons.build(s, spend(q[3]))
 			s.choose_route(route)
+			var got := 0
 			while true:
 				night(s, q[0])
 				siege(s, q[0])
 				if s.phase == "defeat": break
-				hearts.append(s.hp)
+				got += s.Boons.dust(s)
+				hearts.append(int(s.hp))
 				if not s.pending_binding.is_empty(): break
 				if not s.anchor_choices().is_empty(): s.claim_anchor(s.anchor_choices()[0].id)
 				s.next_night()
+				while s.charm_picks > 0: s.Boons.take(s, s.Boons.offer(s)[rng.randi() % 3])
 			ends.append(s.day if s.phase == "defeat" else 10)
 			wins += int(s.phase == "victory")
-		print("%s, %s nights: %d of %d campaigns won. Lost on night: %s" % [q[0], "easy" if q[1] else "full", wins, runs, ends.filter(func(e): return e < 10)])
+			dust.append(got)
+		print("%s, %s nights, %d dust in the tower: %d of %d runs won. Lost on night %s. Dust earned %s. Hearts %s" % [q[0], "easy" if q[1] else "dark" if q[2] else "full", q[3], wins, runs, ends.filter(func(e): return e < 10), dust, hearts.reduce(func(x, y): return x + y, 0) / maxi(1, hearts.size())])
+	if a.size() > 1 and a[1] != "all" and not "last" in a[1]: return quit()
+	# The Eclipse, with three names and what three runs bring for the tower
+	for q in [["child", true, false, 90], ["child", false, false, 130], ["grown", false, false, 130], ["grown", false, true, 300]]:
+		var wins := 0
+		var how := []
+		for i in runs * 2:
+			rng.seed = 300 + i * 13
+			var s := Siege.new(900 + i * 37)
+			s.gentle = q[1]
+			s.dark = q[2]
+			s.bound_essences = [Siege.Campaign.PLAYABLE[i % 32], Siege.Campaign.PLAYABLE[(i + 7) % 32], Siege.Campaign.PLAYABLE[(i + 13) % 32]]
+			s.Boons.build(s, spend(q[3]))
+			s.Boons.last_night(s)
+			while s.charm_picks > 0: s.Boons.take(s, s.Boons.offer(s)[rng.randi() % 3])
+			night(s, "grown")
+			siege(s, q[0])
+			wins += int(s.phase == "victory")
+			how.append("%d/%ds" % [int(s.hp), int(s.age())])
+		print("The Eclipse: %s, %s, %d dust: %d of %d won. Hearts/time %s" % [q[0], "easy" if q[1] else "dark" if q[2] else "full", q[3], wins, runs * 2, how])
 	quit()
+func spend(points: int) -> Dictionary:
+	var out := {}
+	var left := points
+	for n in 6:
+		for id in Siege.Boons.TOWER:
+			var c: Array = Siege.Boons.TOWER[id].cost
+			var lv := int(out.get(id, 0))
+			if lv < c.size() and left >= c[lv]:
+				left -= c[lv]
+				out[id] = lv + 1
+	return out
 func night(s, who: String) -> void:
 	if who == "child":
 		for i in 6:
@@ -71,12 +110,14 @@ func worth(s, k: String) -> float:
 	var p: Dictionary = s.POTIONS[k]
 	return p.get("budget_score", 100) + (25 if Ready.stops(p) else 0) - s.stock.get(k, 0) * 9
 func siege(s, who: String) -> void:
+	s.set_pace()
 	s.start()
 	var think := 0.0
 	var bulb := 0.0
 	while s.phase == "siege":
 		s.tick(1.0 / 60)
 		s.events.clear()
+		if s.burst >= 100 and s.enemies.size() > (2 if who == "child" else 4): s.Boons.fire_burst(s)
 		think -= 1.0 / 60
 		bulb -= 1.0 / 60
 		if think > 0: continue
@@ -104,5 +145,7 @@ func siege(s, who: String) -> void:
 						best = a
 				s.cast(l[rng.randi() % l.size()], clip(Vector2(best.x - 18, best.y - 14) + off))
 				continue
-		s.cast("Spell", clip(Vector2(foes[0].x, foes[0].y - 17) + off))
+		var at: Dictionary = foes[0]
+		for e in foes: if e.kind == "eclipse" and (e.tell >= 0 or foes[0].x > 420): at = e
+		s.cast("Spell", clip(Vector2(at.x, at.y - 17) + off))
 func clip(p: Vector2) -> Vector2: return Vector2(clampf(p.x, 222, 931), clampf(p.y, 308, 460))

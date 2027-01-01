@@ -17,16 +17,39 @@ static func settings() -> Dictionary:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS)) if FileAccess.file_exists(SETTINGS) else null
 	return d if d is Dictionary else {}
 
+static func tower_at() -> String: return str(Engine.get_meta("alchemy_home", "user://")) + "tower.json"
+static func aside_at() -> String: return str(Engine.get_meta("alchemy_home", "user://")) + "aside.dat"
+static func tower() -> Dictionary:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(tower_at())) if FileAccess.file_exists(tower_at()) else null
+	var out := {dust = 0, have = {}, ended = false}
+	if not d is Dictionary: return out
+	out.dust = clampi(int(d.get("dust", 0)), 0, 999999)
+	out.ended = d.get("ended", false) == true
+	out.tries = clampi(int(d.get("tries", 0)), 0, 99)
+	var was = d.get("have", {})
+	if was is Dictionary: for id in was: if Siege.Boons.TOWER.has(id): out.have[id] = clampi(int(was[id]), 0, Siege.Boons.TOWER[id].cost.size())
+	return out
+static func keep_tower(d: Dictionary) -> bool: return Files.replace(tower_at(), JSON.stringify(d).to_utf8_buffer())
+## The run that waits while the Eclipse is fought.
+static func write_aside(s) -> bool: return Checkpoint.write(aside_at(), s, {})
+static func take_aside() -> RefCounted:
+	if not FileAccess.file_exists(aside_at()): return null
+	var s = Checkpoint.read(aside_at()).get("sim")
+	DirAccess.remove_absolute(aside_at())
+	return s
+
 static func keep_settings(d: Dictionary) -> bool: return Files.replace(SETTINGS, JSON.stringify(d).to_utf8_buffer())
 
 ## A new run that knows everything in the book.
-static func fresh(gentle: bool) -> RefCounted:
+static func fresh(gentle: bool, dark := false, have := {}) -> RefCounted:
 	var s := Siege.new(randi_range(1, 999999999))
 	s.gentle = gentle
+	s.dark = dark and not gentle
 	s.offer_rng.seed = randi()
 	learn(s, Files.read_knowledge(BOOK).record)
 	# A name that already holds is not played again by accident
 	if s.route in s.bound_essences and not s.replay_mode: s.choose_route(Siege.Campaign.next_playable(s.bound_essences), Siege.Campaign.complete(s.bound_essences))
+	s.Boons.build(s, have)
 	return s
 
 static func learn(s, r: Dictionary) -> void:

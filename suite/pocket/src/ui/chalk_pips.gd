@@ -5,6 +5,8 @@ extends Control
 var count := 3
 var max_count := 3
 var flash := 0.0
+var font: Font
+var words: Font
 
 
 func _ready() -> void:
@@ -27,30 +29,20 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if max_count > 12:
-		_draw_number()
-		return
-	# Up to 12 cubes: they close up when there are more than fit.
-	var step := minf(30.0, 250.0 / maxf(1.0, max_count))
-	var side := minf(22.0, step - 4.0)
-	for i in max_count:
-		var x := i * step
-		var r := Rect2(Vector2(x, 4 + (22.0 - side) * 0.5), Vector2(side, side))
+	if font == null or words == null: return
+	var col := PocketPaper.ink(Color(0.3, 0.55, 0.95)).lerp(Color("c4472d"), 1.0 if count <= 2 else flash)
+	draw_string(words, Vector2(0, 20), "CHALK", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PocketPaper.SOFT)
+	draw_string(words, Vector2(0, 20), "1 shot left" if count == 1 else "%d shots" % count, HORIZONTAL_ALIGNMENT_RIGHT, size.x, 18, col)
+	# One cube for every shot. They close up when there are many
+	var n := maxi(max_count, 1)
+	var rows := 1 if n <= 8 else 2
+	var cols := ceili(n / float(rows))
+	var side := minf(minf(28.0, size.x / cols - 4.0), (size.y - 30.0) / rows - 3.0)
+	for i in n:
+		var r := Rect2(Vector2((i % cols) * (side + 4.0), 30 + int(i / float(cols)) * (side + 3.0)), Vector2(side, side))
 		if i < count:
-			draw_rect(r, Color("2f6f9f"), true)
-			draw_rect(Rect2(r.position, Vector2(side, side * 0.32)), Color("6fa9cf"), true)
-			draw_rect(r, Color("1d4562"), false, 1.5)
+			draw_rect(Rect2(r.position + Vector2(1, 3), r.size), Color(0.13, 0.09, 0.12, 0.25), true)
+			draw_rect(r, Color("2f6f9f") if count > 2 else Color("c4472d"), true)
+			draw_rect(Rect2(r.position, Vector2(side, side * 0.32)), Color("6fa9cf") if count > 2 else Color("e88a6a"), true)
 		else:
-			var c := Color(1, 0.3, 0.25, flash) if i == count else Color(0.2, 0.13, 0.08, 0.25)
-			draw_rect(r, c, false, 1.5)
-
-
-## More than 12: one cube and the number, which flashes red as a shot spends one.
-func _draw_number() -> void:
-	var r := Rect2(Vector2(0, 4), Vector2(22, 22))
-	draw_rect(r, Color("2f6f9f"), true)
-	draw_rect(Rect2(r.position, Vector2(22, 7)), Color("6fa9cf"), true)
-	draw_rect(r, Color("1d4562"), false, 1.5)
-	var font := get_theme_default_font()
-	var col := PocketPaper.INK.lerp(Color(1, 0.35, 0.3), flash)
-	draw_string(font, Vector2(30, 23), "× %d" % count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)
+			draw_rect(r, Color(1, 0.3, 0.25, flash) if i == count and flash > 0.0 else Color(0.2, 0.13, 0.08, 0.2), false, 2.0)

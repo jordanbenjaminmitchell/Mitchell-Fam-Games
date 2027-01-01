@@ -43,8 +43,10 @@ func _go() -> void:
 	g.run.perks.assign(["bank"])
 	g._rebuild_cards()
 	await process_frame
-	var txt := _find_rich(g.perk_row)
-	check(txt != null and txt.text.contains("[url=bank]"), "Element cards carry term links")
+	while g.state != g.S.AIM: await process_frame
+	g._show_perk("bank")
+	var txt := _find_rich(g.overlay)
+	check(txt != null and txt.text.contains("[url=bank]"), "an Element up close carries term links")
 	txt.meta_clicked.emit("bank")
 	check(g.term_tip.panel.visible and g.term_tip.heading.text == "Bank", "tapping a term opens its popup")
 	check(g.term_tip.body.text == Glossary.sentence("bank"), "and shows its definition")

@@ -6,7 +6,7 @@ Everything works offline. No ads, accounts, tracking or in-app purchases.
 
 **[Android APK](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.apk)** · **[Windows download](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.exe)**
 
-The app shows up as *Mitchellaneous Games* on your device.
+The app is called *Siren City & Friends* now. These downloads are still version 2.21.0 under the old name, *Mitchellaneous Games*, until the 3.0.0 build is up. The code here is 3.0.0.
 
 ## Siren City and Friends
 
@@ -44,8 +44,8 @@ Seven games on two floors. Each cabinet shows the family record and who holds it
 - **Moon Bounce** — Get from the ground to the Moon in as few jumps as possible. You’ll pass planes, weather balloons and the space station at their actual heights.
 - **Snowball Fight** — Build a pyramid of ten snowballs. You can throw them one at a time, but you can also just throw the whole pyramid.
 - **Big Number** — Pick between adding and multiplying to reach 999,999,999 in the fewest blocks. The bigger number on the block isn’t always the better choice.
-- **Pocket Science** — It’s pool, except your chalk has to last nine tables. Try a bank shot, set up a combo or drop a portal in the middle of a shot.
-- **Alchemist Apprentice** — Brew potions and defend your tower for nine nights. Full ends the run if the tower falls. Easy lets you retry the night. In No Rush, enemies only move when you do.
+- **Pocket Science** - It’s pool, except your chalk has to last nine tables. Try a bank shot, set up a combo or drop a portal in the middle of a shot. You pick which table comes next, and every table you clear pays for Research that stays with you. Start on Relaxed if you want to win one first.
+- **Alchemist Apprentice** - Brew potions and defend your tower for nine nights. You pick a charm after every night and spend stardust on a better tower. Find three true names and the Eclipse shows up. Full ends the run if the tower falls. Easy lets you retry the night. In No Rush, enemies only move when you do.
 
 ## [ABC 123 Journey](suite/docs/abc-123-journey.md)
 
@@ -74,4 +74,4 @@ Open [suite/project.godot](suite/project.godot) in Godot 4.8. The [build guide](
 
 The standalone versions have their own folders. [Siren City](standalone/SirenCity/) includes Siren Grand Prix. [Blocky Blaster](standalone/BlockyBlaster/) opens straight into the puzzle game.
 
-The [original revisions](SOURCES.txt) are snapshots. The downloads above still come from the original release branch.
+The [original revisions](SOURCES.txt) are where the folders started. New updates to the app happen here, in `suite`. The downloads above still come from the original release branch in NumberRun.

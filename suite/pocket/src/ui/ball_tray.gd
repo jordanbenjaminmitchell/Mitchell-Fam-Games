@@ -19,19 +19,19 @@ func set_state(rack: Array, down: Dictionary, iso: Dictionary) -> void:
 	potted = down
 	imbues = iso
 	# Grows a row at a time as the ball set grows past 16.
-	custom_minimum_size.y = 6.0 + ceilf(maxf(1.0, rack.size()) / 8.0) * 26.0
+	custom_minimum_size.y = 8.0 + ceilf(maxf(1.0, rack.size()) / 6.0) * 34.0
 	queue_redraw()
 
 
 ## Where ball k is drawn.
 func _spot(k: int) -> Vector2:
-	return Vector2(18 + (k % 8) * minf(36.0, (size.x - 36.0) / 7.0), 16 + (k / 8) * 26)
+	return Vector2(20 + (k % 6) * (size.x - 40.0) / 5.0, 21 + (k / 6) * 34)
 
 
 ## The ball number under a point in the tray's own space, or -1.
 func ball_at(p: Vector2) -> int:
 	for k in balls.size():
-		if _spot(k).distance_to(p) <= 14.0:
+		if _spot(k).distance_to(p) <= 17.0:
 			return int(balls[k])
 	return -1
 
@@ -52,13 +52,10 @@ static func _band(c: Vector2, r: float, h: float) -> PackedVector2Array:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("d8caa8"), true)
 	draw_rect(Rect2(Vector2.ZERO, size), Color("a48f6c"), false, 1.5)
-	var r := 11.0
-	var per_row := 8
+	var r := 14.0
 	for k in balls.size():
 		var n: int = balls[k]
-		var col := k % per_row
-		var row := k / per_row
-		var c := Vector2(18 + col * minf(36.0, (size.x - 36.0) / 7.0), 16 + row * 26)
+		var c := _spot(k)
 		var down: bool = potted.has(n)
 		var a := 0.28 if down else 1.0
 		var base := Catalog.ball_color(n)
@@ -79,13 +76,13 @@ func _draw() -> void:
 		draw_circle(c, r * (0.4 if stripe else 0.48), Color(0.97, 0.95, 0.9, a), true, -1.0, true)
 		if font:
 			var t := str(n)
-			var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			if n > 15:
 				var bt: Dictionary = Catalog.BALL_TYPES.get(Catalog.kind_of(n), {})
 				if not bt.is_empty():
 					IconArt.paint(self, bt.motif, c, r * 0.4 / 34.0, Color((bt.color as Color).darkened(0.3), a), Color(0.97, 0.95, 0.9, a), font, 1.2)
 			else:
-				draw_string(font, c + Vector2(-w * 0.5, 3.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.05, 0.05, 0.05, a))
+				draw_string(font, c + Vector2(-w * 0.5, 5.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.05, 0.05, 0.05, a))
 		draw_circle(c + Vector2(-r * 0.35, -r * 0.4), r * 0.22, Color(1, 1, 1, 0.35 * a), true, -1.0, true)
 		if down:
 			draw_line(c + Vector2(-r * 0.6, -r * 0.6), c + Vector2(r * 0.6, r * 0.6), Color(1, 0.85, 0.3, 0.5), 1.5)

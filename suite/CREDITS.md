@@ -1,6 +1,6 @@
 # Credits
 
-By Mitchellaneous Games. Made by Jordan Mitchell, with Liam and Ezra.
+By Mitchell Fam Games. Made by Jordan Mitchell, with Liam and Ezra.
 
 ## ABC 123 Journey
 
@@ -10,6 +10,7 @@ By Mitchellaneous Games. Made by Jordan Mitchell, with Liam and Ezra.
 - Art, music and sound effects are made by the scripts in `scripts/` and `tools/`.
 
 - Music Room: the piano, organ, harp, violin, flute, clarinet, saxophone, trumpet, xylophone and guitar are recordings from [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) by Nicholaus P. Brosowsky, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Changes: `tools/instruments.py` shortened them, tuned them and made them equally loud. The drums, music box, robot, cats and dogs are made by the same script.
+- The music of Alchemist Apprentice, and the tune at the end of a run in Pocket Science, use the same recordings: `tools/band.py` cut, tuned and mixed them.
 - Songs in the Music Room: traditional or old enough to be in the public domain. "Liam's Jump and Run" was written for this game.
 
 ## Siren City

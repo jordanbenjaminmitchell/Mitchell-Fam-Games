@@ -1,12 +1,13 @@
 extends Control
-## Alchemist Apprentice. Brew potions by night, guard the tower till dawn. By Mitchellaneous Games.
+## Alchemist Apprentice. Brew potions by night, guard the tower till dawn. By Mitchell Fam Games.
 ## The rules live in engine/ and know nothing about the screen. This script opens the pages and keeps the save.
 const P := preload("res://alchemy/scripts/paper.gd")
 const Key := preload("res://alchemy/scripts/key.gd")
 const Keep := preload("res://alchemy/scripts/keep.gd")
 const Siege := preload("res://alchemy/engine/siege.gd")
-const PAGES := {title = "res://alchemy/scripts/title.gd", night = "res://alchemy/scripts/night.gd", field = "res://alchemy/scripts/field.gd", dawn = "res://alchemy/scripts/dawn.gd", stone = "res://alchemy/scripts/stone.gd", tale = "res://alchemy/scripts/tale.gd"}
-var app                      # filled in by Mitchellaneous Games. Empty when the game runs by itself
+const PAGES := {title = "res://alchemy/scripts/title.gd", night = "res://alchemy/scripts/night.gd", field = "res://alchemy/scripts/field.gd", dawn = "res://alchemy/scripts/dawn.gd", stone = "res://alchemy/scripts/stone.gd", tale = "res://alchemy/scripts/tale.gd", charm = "res://alchemy/scripts/charm.gd", tower = "res://alchemy/scripts/tower.gd"}
+const Boons := preload("res://alchemy/engine/boons.gd")
+var app                      # filled in by Siren City & Friends. Empty when the game runs by itself
 var sim
 var where := ""
 var page: Control
@@ -14,11 +15,13 @@ var sounds := preload("res://alchemy/scripts/sounds.gd").new()
 var veil := ColorRect.new()
 var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://alchemy/data/words.json"))
 var set_up := {}
+var mine := {dust = 0, have = {}, ended = false, tries = 0}     # stardust, and what it built
 var stale := false           # the finger on the glass belongs to a page that is gone
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	set_up = Keep.settings()
+	mine = Keep.tower()
 	P.calm = on("calm", false)
 	sounds.host = self
 	add_child(sounds)
@@ -28,7 +31,7 @@ func _ready() -> void:
 	veil.z_index = 50
 	add_child(veil)
 	sim = Keep.read_run()
-	if sim == null: sim = Keep.fresh(on("easy", false))
+	if sim == null: sim = new_sim()
 	go("title")
 
 func _exit_tree() -> void:
@@ -51,6 +54,44 @@ func flip(what: String, fallback := true) -> void:
 func family() -> Node:
 	var n := get_node_or_null("/root/Save") if app and is_inside_tree() else null
 	return n if n and n.has_method("on") and n.has_method("face") else null
+
+func new_sim(): return Keep.fresh(on("easy", false), on("dark", false), mine.have)
+
+# ---------------------------------------------------------------- stardust
+func price(id: String) -> int:
+	var lv := int(mine.have.get(id, 0))
+	return 0 if lv >= Boons.TOWER[id].cost.size() else int(Boons.TOWER[id].cost[lv])
+func can_build(id: String) -> bool: return price(id) > 0 and mine.dust >= price(id)
+func any_to_build() -> bool: return Boons.TOWER.keys().any(can_build)
+func build_up(id: String) -> bool:
+	if not can_build(id): return false
+	mine.dust -= price(id)
+	mine.have[id] = int(mine.have.get(id, 0)) + 1
+	Keep.keep_tower(mine)
+	# A run that has not really begun gets it right away
+	if not has_run(): new_run()
+	return true
+func get_dust(n: int) -> void:
+	mine.dust += n
+	Keep.keep_tower(mine)
+
+## The last night of all. The run that is open waits for it.
+func last_night() -> void:
+	if not sim.finale and has_run() and sim.phase != "defeat": Keep.write_aside(sim)
+	var s = new_sim()
+	Boons.last_night(s, int(mine.get("tries", 0)))
+	sim = s
+	keep()
+	go("charm")
+func finale_over(won: bool) -> void:
+	if won: mine.ended = true
+	mine.tries = 0 if won else int(mine.get("tries", 0)) + 1
+	Keep.keep_tower(mine)
+	Keep.write_book(sim)
+	Keep.drop_run()
+	sim = Keep.take_aside()
+	if sim == null: sim = new_sim()
+	keep()
 
 ## Who is playing: the face from the family app when it is one of the crew.
 func hero() -> int:
@@ -97,14 +138,17 @@ func keep() -> bool:
 	if sim.phase == "defeat":
 		# Closing the game now must not cost more than this one night
 		# On full nights a lost tower is the end of the run
-		var s = Keep.again(sim) if sim.gentle else null
+		var s = Keep.again(sim) if sim.gentle and not sim.finale else null
 		if s: ok = Keep.write_run(s) and ok
 		else: Keep.drop_run()
 	else: ok = Keep.write_run(sim) and ok
 	return ok
 
 ## Easy or full: a night that has begun stays as it is, the next one follows the title page.
-func suit() -> void: if sim.phase != "siege": sim.gentle = on("easy", false)
+func suit() -> void:
+	if sim.phase != "siege":
+		sim.gentle = on("easy", false)
+		sim.dark = on("dark", false) and not sim.gentle
 
 func try_again() -> void:
 	var s := Keep.again(sim)
@@ -113,7 +157,7 @@ func try_again() -> void:
 	Keep.write_dusk(sim)
 	keep()
 
-func has_run() -> bool: return sim.phase != "planning" or sim.day > 1 or not sim.choices.is_empty() or not sim.purchases.is_empty()
+func has_run() -> bool: return sim.finale or sim.phase != "planning" or sim.day > 1 or not sim.choices.is_empty() or not sim.purchases.is_empty()
 
 ## Where the run is now.
 func carry_on() -> void:
@@ -122,6 +166,7 @@ func carry_on() -> void:
 	elif not sim.anchor_choices().is_empty(): go("night", {mode = "anchor"})
 	elif sim.phase == "siege": go("field")
 	elif sim.phase in ["victory", "defeat"]: go("dawn")
+	elif sim.charm_picks > 0: go("charm")
 	elif set_up.get("tale", false) != true: go("tale")
 	else: go("night")
 
@@ -129,14 +174,14 @@ func new_run() -> void:
 	if sim.phase == "defeat": sim.branch_failures[sim.route] = sim.branch_failures.get(sim.route, 0) + 1
 	Keep.write_book(sim)
 	Keep.drop_run()
-	sim = Keep.fresh(on("easy", false))
+	sim = new_sim()
 	keep()
 
 func start_name(route: String) -> void:
 	# The name for the next run. The run that was open is over.
 	Keep.write_book(sim)
 	Keep.drop_run()
-	sim = Keep.fresh(on("easy", false))
+	sim = new_sim()
 	sim.choose_route(route, route in sim.bound_essences)
 	keep()
 

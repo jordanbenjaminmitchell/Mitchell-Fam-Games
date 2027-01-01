@@ -231,7 +231,7 @@ func _go() -> void:
 	check(g.aim_dir == locked, "aim stays put after lifting")
 	# Fine aim: the finger turns the shot a little instead of pointing it.
 	g.touch_aim_btn.pressed.emit()
-	check(s.fine_drag and g.touch_aim_btn.text.begins_with("AIM: FINE"), "the AIM button switches to Fine aim")
+	check(s.fine_drag and g.touch_aim_btn.text.begins_with("Aim: fine"), "the AIM button switches to Fine aim")
 	var fine0: Vector2 = g.aim_dir
 	var far: Vector2 = cue_scr + Vector2(300, 150)
 	_tap(far, true)
@@ -264,7 +264,7 @@ func _go() -> void:
 	check(absf(rad_to_deg(dial0.angle_to(g.aim_dir)) + 1.0) < 0.01, "and flips the FINE AIM strip too")
 	s.invert_aim = false
 	g.touch_aim_btn.pressed.emit()
-	check(not s.fine_drag and g.touch_aim_btn.text.begins_with("AIM: POINT"), "and back to Point aim")
+	check(not s.fine_drag and g.touch_aim_btn.text.begins_with("Aim: point"), "and back to Point aim")
 	g.power_slider.value = 0.42
 	check(is_equal_approx(g.power, 0.42), "slider sets power")
 	g._bump_power(1)

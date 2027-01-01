@@ -13,7 +13,7 @@ const BOULDER_R := 26.5   # the biggest cue ball that still drops through a pock
 ## you buy (CHALK_PRICE, then +CHALK_PRICE_STEP). Every shot counts, so the aim
 ## is to win each table in as few as possible.
 const BASE_CHALK := 5
-const TABLE_REFILL := 1
+const TABLE_REFILL := 2
 const CHALK_PRICE := 2
 const CHALK_PRICE_STEP := 1
 const MAX_CHALK := 15
@@ -57,7 +57,11 @@ var chalk_bought := 0          # Chalk bought in the Pro Shop this run: each one
 var endless := false
 var record_id := ""       # links this run to its Records entry
 var daily_key := ""       # yyyymmdd when this is a daily challenge
-var handicap := 0            # difficulty level
+var handicap := 0            # difficulty level. -1 is Relaxed
+var lab := {}                # Research that holds for this run: id -> level
+var winds := 0               # Second Wind: times used this run
+var notes_won := 0           # Notes this run has brought
+var starter_picks: Array = []   # First Element: the three to choose from, until one is picked
 var total_score := 0
 var locked: Array = []    # perks not yet unlocked (Meta); empty = everything available
 
@@ -131,7 +135,7 @@ var tables_cleared := 0
 
 
 func start(s: int, cue_id: String = "maple", handicap_level: int = 0) -> void:
-	handicap = clampi(handicap_level, 0, Catalog.HANDICAPS.size() - 1)
+	handicap = clampi(handicap_level, -1, Catalog.HANDICAPS.size() - 1)
 	record_id = ""
 	daily_key = ""
 	total_score = 0
@@ -172,7 +176,44 @@ func start(s: int, cue_id: String = "maple", handicap_level: int = 0) -> void:
 	best_shot = 0
 	tables_cleared = 0
 	endless = false
+	winds = 0
+	notes_won = 0
+	starter_picks = []
 	_build_plan()
+	_research_gifts()
+
+
+## What Research brings to a new run.
+func _research_gifts() -> void:
+	money += 2 * lv("seed")
+	if lab.is_empty(): return
+	var r := RandomNumberGenerator.new()   # its own stream, so a shared seed still deals the same tables
+	r.seed = seed_value * 13 + 5
+	if lv("lucky") > 0:
+		var free: Array = imbue_targets()
+		var all: Array = ["spark", "gold", "heavy", "ember", "lucky", "charged", "magnetic", "vein", "twin"]
+		if not free.is_empty(): imbues[free[r.randi() % free.size()]] = all[r.randi() % all.size()]
+	if lv("toolbox") > 0:
+		var left: Array = Catalog.ITEMS.keys().filter(func(k): return not tools.has(k) and k != cue_kit())
+		if tools.size() < tool_slots(): tools.append(left[r.randi() % left.size()])
+	if lv("starter") > 0 and perks.size() < perk_slots():
+		var pool: Array = Catalog.PERKS.keys().filter(func(k): return int(Catalog.PERKS[k].r) <= lv("starter") - 1 and not perks.has(k) and not locked.has(k) and not Catalog.PERKS[k].has("needs_balls") and int(Catalog.PERKS[k].get("min_table", 0)) == 0)
+		for i in 3: if not pool.is_empty(): starter_picks.append(pool.pop_at(r.randi() % pool.size()))
+
+
+func use_research(levels: Dictionary) -> void:
+	lab = levels.duplicate()
+
+
+func lv(id: String) -> int:
+	return int(lab.get(id, 0))
+
+
+func pick_starter(id: String) -> bool:
+	if not starter_picks.has(id): return false
+	perks.append(id)
+	starter_picks = []
+	return true
 
 
 func _build_plan() -> void:
@@ -185,6 +226,70 @@ func _build_plan() -> void:
 			id = pool[rng.randi_range(0, pool.size() - 1)]
 		used[id] = true
 		plan.append(_table_entry(id, int(slot.target)))
+
+
+## A table with no fixed boss can be swapped for another of its tier. Each of the two brings its own prize.
+const PRIZES := {"money": "+$5", "chalk": "+2 Chalk", "isotope": "A free Isotope", "element": "A free common Element", "notes": "+2 Notes"}
+func next_choices() -> Array:
+	var n := table_index + 1
+	if n >= plan.size(): return []
+	var here: Dictionary = plan[n]
+	if here.has("rival"): return [here, here.rival]
+	if int(Catalog.BOSSES[here.id].tier) == 9: return [here]
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_value * 43 + n * 977 + 9
+	var used: Array = plan.map(func(q): return q.id)
+	var pool: Array = Catalog.BOSSES.keys().filter(func(k): return int(Catalog.BOSSES[k].tier) == int(Catalog.BOSSES[here.id].tier) and not used.has(k))
+	var gifts: Array = PRIZES.keys().filter(func(k): return k != "element" or perks.size() < perk_slots() or n < 4)
+	here["prize"] = gifts.pop_at(r.randi() % gifts.size())
+	var other := _table_entry(pool[r.randi() % pool.size()], int(here.target))
+	other["prize"] = gifts[r.randi() % gifts.size()]
+	here["rival"] = other
+	return [here, other]
+
+
+func choose_next(i: int) -> void:
+	var c := next_choices()
+	if i < 0 or i >= c.size(): return
+	var q: Dictionary = c[i].duplicate()
+	q.erase("rival")
+	q.target = int(q.target)
+	q["chosen"] = true
+	plan[table_index + 1] = q
+
+
+func chosen_next() -> bool:
+	var n := table_index + 1
+	return n >= plan.size() or plan[n].get("chosen", false) or int(Catalog.BOSSES[plan[n].id].tier) == 9
+
+
+## The prize of the table that was just cleared. Returns what to say about it.
+func _take_prize() -> String:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_value * 59 + table_index * 331 + 2
+	match String(current().get("prize", "")):
+		"money":
+			return "Prize"
+		"chalk":
+			chalk = mini(MAX_CHALK, chalk + 2)
+			return "Prize: +2 Chalk"
+		"notes":
+			notes_won += 2
+			return "Prize: +2 Notes"
+		"isotope":
+			var free: Array = imbue_targets()
+			if free.is_empty(): return ""
+			var n: int = free[r.randi() % free.size()]
+			var k: String = Catalog.IMBUES.keys()[r.randi() % Catalog.IMBUES.size()]
+			imbues[n] = k
+			return "Prize: the %d is now %s" % [n, Catalog.IMBUES[k].name]
+		"element":
+			var pool: Array = Catalog.PERKS.keys().filter(func(k): return int(Catalog.PERKS[k].r) == 0 and not perks.has(k) and not locked.has(k) and not Catalog.PERKS[k].has("needs_balls"))
+			if pool.is_empty() or perks.size() >= perk_slots(): return "Prize, slots full"
+			var id: String = pool[r.randi() % pool.size()]
+			perks.append(id)
+			return "Prize: %s" % Catalog.PERKS[id].name
+	return ""
 
 
 func _table_entry(id: String, tgt: int) -> Dictionary:
@@ -206,9 +311,9 @@ func begin_table() -> void:
 		if imbues[n] == "gold" and not gilded_this_table.has(n) and table_index > 0:
 			imbue_level.erase(n)
 	gilded_this_table = {}
-	score = carry
+	score = carry + int(target() * 0.08 * lv("headstart"))
 	carry = 0
-	heat = 0
+	heat = lv("warm")
 	shots_taken = 0
 	racks_cleared = 0
 	element_mix = []
@@ -277,7 +382,9 @@ func max_chalk() -> int:
 
 ## What a new run starts with: 6, less one for some cues and for the Short Chalk handicap.
 func start_chalk() -> int:
-	var c := BASE_CHALK + int(Catalog.CUES.get(cue, Catalog.CUES.maple).chalk)
+	var c := BASE_CHALK + int(Catalog.CUES.get(cue, Catalog.CUES.maple).chalk) + lv("chalkbox")
+	if handicap < 0:
+		c += 3   # Relaxed
 	if handicap >= 2:
 		c -= 1   # Short Chalk
 		return maxi(c, 2)
@@ -417,6 +524,8 @@ func roll_hot_pocket(avoid: int) -> void:
 
 func target() -> int:
 	var t := float(current().target)
+	if handicap < 0:
+		t *= 0.8
 	if handicap >= 1:
 		t *= 1.15
 	if handicap >= 5:
@@ -425,7 +534,7 @@ func target() -> int:
 
 
 func pocket_scale() -> float:
-	var s := 1.08
+	var s := 1.08 + 0.04 * lv("jaws") + (0.05 if handicap < 0 else 0.0)
 	if has_perk("jaws"):
 		s *= 1.2
 	if handicap >= 4:
@@ -786,17 +895,22 @@ func payout() -> Array:
 			remove_ball(turned)
 			add_special(bt)
 			rows.append(["Alchemy: the %d became %s" % [turned, Catalog.BALL_TYPES[bt].name], 0])
+	if lv("savings") > 0 and money >= 5:
+		rows.append(["Savings", mini(4, int(money / 5))])
+	var gift := _take_prize()
+	if gift != "": rows.append([gift, 5 if current().get("prize", "") == "money" else 0])
 	var total := 0
 	for r in rows:
 		total += r[1]
 	money += total
 	tables_cleared += 1
+	notes_won += Research.earned(table_index, handicap, table_index == plan.size() - 1)
 	return rows
 
 
 ## Chalk back for clearing a table: 2, and Calcium Chalk adds 1 more.
 func table_refill() -> int:
-	return TABLE_REFILL + (1 if has_perk("chalk") else 0)
+	return TABLE_REFILL + (1 if has_perk("chalk") else 0) + lv("refill") + (1 if handicap < 0 else 0)
 
 
 func advance_table() -> void:
@@ -836,13 +950,14 @@ func _apply_handicap_prices() -> void:
 			item["priced"] = true
 
 
+func perk_cost(id: String) -> int: return maxi(1, int(Catalog.PERKS[id].cost) - lv("regular"))
 func _roll_shop_items() -> void:
-	reroll_cost = 2
+	reroll_cost = 0 if lv("freelook") > 0 else 2
 	shop.clear()
-	for i in 3:
+	for i in 3 + lv("shelf"):
 		var f := _random_perk()
 		if f != "":
-			shop.append({"type": "perk", "id": f, "cost": Catalog.PERKS[f].cost, "sold": false})
+			shop.append({"type": "perk", "id": f, "cost": perk_cost(f), "sold": false})
 	var keys := Catalog.IMBUES.keys()
 	# Two loose Isotopes: you choose the balls when you buy them.
 	var loose_keys: Array = keys.duplicate()
@@ -926,16 +1041,16 @@ func reroll() -> bool:
 	if money < reroll_cost:
 		return false
 	money -= reroll_cost
-	var cost := reroll_cost + 1
+	var cost := 2 if reroll_cost == 0 else reroll_cost + 1
 	var kept: Array[Dictionary] = []
 	for s in shop:
 		if s.type != "perk":
 			kept.append(s)
 	shop = kept
-	for i in 3:
+	for i in 3 + lv("shelf"):
 		var f := _random_perk()
 		if f != "":
-			var item := {"type": "perk", "id": f, "cost": Catalog.PERKS[f].cost, "sold": false}
+			var item := {"type": "perk", "id": f, "cost": perk_cost(f), "sold": false}
 			shop.append(item)
 	_apply_handicap_prices()
 	# Perks first in display order.
@@ -1125,7 +1240,7 @@ func apply_shot(res: Dictionary, was_break: bool, balls_left: int, cue_on_table:
 		if soft and not was_break:
 			chalk_cost = SHOT_FEE   # a boss soft foul costs only the shot
 		var insured: bool = has_perk("insurance") and insured_used < 1
-		var excused: bool = current().id == "local" and not forgiven and not free_break and not soft and not insured
+		var excused: bool = (current().id == "local" or lv("mulligan") > 0) and not forgiven and not free_break and not soft and not insured
 		if excused:
 			forgiven = true
 			out["forgiven"] = true
@@ -1173,6 +1288,10 @@ func apply_shot(res: Dictionary, was_break: bool, balls_left: int, cue_on_table:
 			money += table_index + 1   # Sulfur Reagent: the clearing shot used a Catalyst
 			out["reagent_pay"] = table_index + 1
 		return out
+	if chalk <= 0 and winds < lv("second"):
+		winds += 1
+		chalk = 3
+		out["second_wind"] = true
 	if chalk <= 0:
 		out.over = true
 		return out
@@ -1473,7 +1592,7 @@ func shot_ctx(power: float, s: PoolSim, is_break: bool) -> Dictionary:
 		"catalyst": catalyst, "is_break": is_break, "chalk": chalk, "objects": s.object_balls_left(),
 		"money": money, "empty_slots": perk_slots() - perks.size(), "pockets_used": pockets_used,
 		"lowest": lowest, "highest": highest, "element_mix": element_mix, "clock_pos": clock_pos, "clock_streak": clock_streak,
-		"target": target(), "on_table": on_table, "total_pots": total_pots,
+		"chain0": 0.25 * lv("chain"), "hotter": lv("hotter") > 0, "soft8": lv("soft8") > 0, "target": target(), "on_table": on_table, "total_pots": total_pots,
 		"solid_run": solid_run, "stripe_run": stripe_run,
 		"boost": next_boost, "all_hot": next_all_hot, "removed": removed_count(), "called": called,
 		"specials": ball_kinds.size(), "seed_growth": seed_growth, "lucky_mult": lucky_mult, "imbue_level": imbue_level,
@@ -1508,7 +1627,7 @@ func to_dict() -> Dictionary:
 		"catalyst": catalyst, "plan": plan, "endless": endless, "total_pots": total_pots,
 		"best_shot": best_shot, "tables_cleared": tables_cleared, "best_heat": best_heat,
 		"phase": phase, "carry": carry, "record_id": record_id, "daily_key": daily_key,
-		"handicap": handicap, "total_score": total_score, "items": items, "ball_set": ball_set,
+		"handicap": handicap, "lab": lab, "winds": winds, "notes_won": notes_won, "starter_picks": starter_picks, "total_score": total_score, "items": items, "ball_set": ball_set,
 		"ball_kinds": _kinds_out(), "lucky_mult": _keys_out(lucky_mult), "imbue_level": _keys_out(imbue_level), "seed_growth": seed_growth, "removals": removals, "chalk_bought": chalk_bought, "removed_total": removed_total, "tools": tools,
 	}
 	if phase == "table":
@@ -1629,6 +1748,12 @@ func load_dict(d: Dictionary) -> bool:
 	record_id = str(d.get("record_id", ""))
 	daily_key = str(d.get("daily_key", ""))
 	handicap = int(d.get("handicap", 0))
+	lab = {}
+	var levels: Variant = d.get("lab", {})
+	if levels is Dictionary: for k in levels: if Research.ALL.has(k): lab[k] = int(levels[k])
+	winds = int(d.get("winds", 0))
+	notes_won = int(d.get("notes_won", 0))
+	starter_picks = (d.get("starter_picks", []) as Array).filter(func(k): return Catalog.PERKS.has(k))
 	total_score = int(d.get("total_score", 0))
 	items.clear()
 	# Old saves held one-use items: they become Catalysts if there is room.
@@ -1767,7 +1892,7 @@ func cue_rule(key: String, def: Variant) -> Variant:
 
 ## How many Elements you can hold: 6, or fewer on a cue that says so.
 func perk_slots() -> int:
-	return int(cue_rule("max_perks", MAX_PERKS))
+	return int(cue_rule("max_perks", MAX_PERKS)) + lv("slot")
 
 
 ## The 8 going in early costs nothing: Carbon Core, or the Black Cue.

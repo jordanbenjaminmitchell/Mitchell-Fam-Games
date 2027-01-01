@@ -15,8 +15,10 @@ const FIELDS = [
  "run_anchor_claims", "applied_anchors", "pending_anchor_claim", "active_synergies",
  "known_synergies", "bench_restock", "bound_essences", "pending_binding",
  "applied_binding", "binding_supplies_applied", "spawn_queue", "tower_corrosion",
- "anchor_pulse", "supply_day", "furthest_night", "tower_cooldown", "night_contract", "field_technique", "branch_failures", "replay_mode", "gentle", "held", "held_all"
+ "anchor_pulse", "supply_day", "furthest_night", "tower_cooldown", "night_contract", "field_technique", "branch_failures", "replay_mode", "gentle", "held", "held_all",
+ "dark", "charms", "charm_offer", "charm_picks", "lively", "combo", "combo_left", "frenzy", "burst", "stood", "finale", "schedule_extra", "hold_clock"
 ]
+const NEWER = ["branch_failures", "replay_mode", "gentle", "held", "held_all", "dark", "charms", "charm_offer", "charm_picks", "lively", "combo", "combo_left", "frenzy", "burst", "stood", "finale", "schedule_extra", "hold_clock"]
 
 static func snapshot(sim, presentation:Dictionary)->Dictionary:
  var fields = {}
@@ -56,13 +58,13 @@ static func restore(record:Dictionary)->Dictionary:
  var fields:Dictionary = record.fields.duplicate(true)
  if fields.get("phase") not in ["planning", "siege", "victory"] or fields.get("route") not in Siege.Campaign.PLAYABLE:
   return {}
- if not fields.get("day") is int or not fields.day in range(1, 10):
+ if not fields.get("day") is int or not fields.day in range(1, 11):
   return {}
  if not _valid_runtime(fields):return {}
  var sim = Siege.new(record.seed)
  for field in FIELDS:
   if not fields.has(field):
-   if field in ["branch_failures", "replay_mode", "gentle", "held", "held_all"]:continue
+   if field in NEWER:continue
    return {}
   var expected = typeof(sim.get(field))
   var actual = typeof(fields[field])
@@ -104,6 +106,10 @@ static func _valid_runtime(f:Dictionary)->bool:
  if not SaveFiles.safe_value(f):return false
  for key in ["enemies","projectiles","zones","constructs","delayed","schedule","spawn_queue"]:
   if not f.get(key) is Array:return false
+ for key in ["charms","charm_offer"]:
+  if f.has(key) and not _ids(f[key],Siege.Boons.CHARMS.keys()):return false
+ if f.has("schedule_extra") and (not f.schedule_extra is Array or not f.schedule_extra.all(func(q):return q is Dictionary and q.get("kind") in Siege.ENEMIES and _number(q.get("x"),0,2000))):return false
+ if f.has("charm_picks") and not _number(f.charm_picks,0,20):return false
  for key in ["stats","stock","turret","known_recipes","bonuses","offers"]:
   if not f.get(key) is Dictionary:return false
  for key in ["hp","mana","gold","actions","deployments_left","next_spawn","next_id"]:

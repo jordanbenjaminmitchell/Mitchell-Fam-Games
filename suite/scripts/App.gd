@@ -1,5 +1,5 @@
 extends Control
-## Mitchellaneous Games: one home screen, one set of players and one star wallet for three games.
+## Siren City & Friends: one home screen, one set of players and one star wallet for three games.
 ## Only one game is in memory at a time. Each keeps its own folder: scripts, siren and blocky.
 const GAMES := {numbers = "res://scenes/Main.tscn", blocky = "res://blocky/scenes/Main.tscn", siren = "res://siren/scenes/Main.tscn", pocket = "res://pocket/main.tscn"}
 ## A game that was made on its own and moved in with a tool. It tells its scene and its kind of screen in guest.json,

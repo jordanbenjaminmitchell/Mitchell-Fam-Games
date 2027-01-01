@@ -1,6 +1,6 @@
 extends Control
-## A short hello: Mitchellaneous Games. A tap skips it.
-const WORDS := ["Mitchellaneous", "Games"]
+## A short hello: Siren City & Friends. A tap skips it.
+const WORDS := ["Siren City", "& Friends"]
 const COLORS := ["c4472d", "2f5d8a"]
 var main
 var t := 0.0
@@ -11,7 +11,7 @@ func _ready() -> void:
 
 func _process(d: float) -> void:
 	t += d
-	if t > 3.0: go()
+	if t > 4.0: go()
 	queue_redraw()
 
 func _gui_input(e: InputEvent) -> void:
@@ -52,4 +52,5 @@ func _draw() -> void:
 			Art.text(self, WORDS[i], Vector2.ZERO, 100, Art.CREAM)
 			draw_set_transform(Vector2.ZERO)
 			x += wide[i] + 14
+	Art.text(self, "By Mitchell Fam Games", c + Vector2(0, 306), 34, Color("2a2622"))
 	for i in 3: Art.star(self, c + Vector2((i - 1) * 90, 232 - absf(i - 1) * 14), 30 * clampf((t - 0.6 - i * 0.1) * 5, 0.01, 1))

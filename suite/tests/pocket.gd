@@ -52,16 +52,16 @@ func run() -> void:
 		check([root.content_scale_size, root.content_scale_aspect] == before, "and the window is as it was")
 	# A page deeper, back is one page back
 	await boot()
-	press("How to Play")
+	press("How to play")
 	await frames(4)
 	app.propagate_notification(1007)
 	await frames(6)
 	check(app.where == "pocket" and app.screen.front, "back from a page is the first page")
 	# A run
-	press("New Run")
+	press("Play")
 	await frames(4)
 	check(not app.screen.front, "the cues")
-	press("Choose")
+	press("Start")
 	await frames(20)
 	var g = app.screen
 	check(g.state == g.S.AIM, "ready to aim")
@@ -87,7 +87,7 @@ func run() -> void:
 	var id: int = save.add_player(-2, "Ezra")
 	save.switch_to(id)
 	await boot()
-	check(not "Continue run" in words(app.screen.overlay), "Ezra has no run")
+	check(not "Keep going" in words(app.screen.overlay), "Ezra has no run")
 	app.screen.run.tables_cleared = 3
 	app.screen.run.best_shot = 700
 	app.screen._record_best()
@@ -95,8 +95,8 @@ func run() -> void:
 	await frames(8)
 	save.switch_to(1)
 	await boot()
-	check("Continue run" in words(app.screen.overlay), "Liam's run waits")
-	press("Continue run")
+	check("Keep going" in words(app.screen.overlay), "Liam's run waits")
+	press("Keep going")
 	await frames(20)
 	check(app.screen.run.shots_taken == shots, "with every shot counted")
 	app.screen._leave()

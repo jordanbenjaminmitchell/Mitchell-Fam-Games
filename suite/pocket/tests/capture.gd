@@ -73,6 +73,39 @@ func _go() -> void:
 			game._setup_table()
 			game._enter_aim()
 			await _frames(40)
+		"research":
+			game.research.notes = 9
+			game.research.have = {"chalkbox": 2, "seed": 1, "jaws": 1}
+			game._show_research()
+		"newrun":
+			game._show_cue_select()
+		"next":
+			game._new_run()
+			game._show_shop([["Table cleared", 4]])
+			game._show_next()
+		"shop2":
+			game._new_run()
+			game.run.money = 32
+			game.run.perks.assign(["bank", "solids", "comeback"])
+			game._show_shop([["Table cleared", 4], ["Overkill: 30% over target", 3], ["+1 Note", 0]])
+			await _frames(60)
+		"win":
+			game._new_run()
+			game.run.notes_won = 14
+			game._show_victory([["Table cleared", 5]], 1)
+			await _frames(20)
+		"bet":
+			game._new_run()
+			await _frames(140)
+			game._show_bet()
+		"perk":
+			game._new_run()
+			game.run.perks.assign(["bank", "solids", "comeback"])
+			game._refresh_hud()
+			game._show_perk("bank")
+		"starter":
+			game.research.have = {"starter": 2}
+			game._new_run()
 		"settings":
 			game._show_settings(game._show_title)
 			await _frames(4)

@@ -21,7 +21,7 @@ if paper.exists():
     for i, c in zip((1, 2, 3, 4, 5, 6, 8), crew): shutil.copy(R / f"art/av_{i}.png", out / f"art/av_{i}.png"); s = re.sub(r'%d: \["%s"[^\]]*\]' % (i, c[0]), f'{i}: ["{c[0]}", {c[1]}, {c[3]}, {c[4]}]', s)
     paper.write_text(s, encoding="utf8")
 for f in [*out.rglob("*.gd"), *out.glob("*.md")]:
-    s = f.read_text(encoding="utf8"); t = s.replace("A Mitchell Fam Game", "By Mitchellaneous Games").replace("is a Mitchell Fam Game by Jordan Mitchell", "is by Jordan Mitchell and Mitchellaneous Games").replace("Mitchell Fam Games", "Mitchellaneous Games")
+    s = f.read_text(encoding="utf8"); t = s.replace("A Mitchell Fam Game", "By Mitchell Fam Games").replace("is a Mitchell Fam Game by Jordan Mitchell", "is by Jordan Mitchell and Mitchell Fam Games").replace("Mitchell Fam Games", "Mitchell Fam Games")
     if t != s: f.write_text(t, encoding="utf8")
 for f in out.glob("art/icon*.png"): f.unlink()
 proj = (src / "project.godot").read_text(encoding="utf8"); get = lambda k, d: (re.search(r'^%s="?([^"\n]*)"?$' % re.escape(k), proj, re.M) or [0, d])[1]

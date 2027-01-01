@@ -14,7 +14,8 @@ func _ready() -> void:
 	s = g.sim
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	at = s.pending_binding if binding else s.route
-	g.say(["u_bind"] if binding else ["u_stone"])
+	g.sounds.tune("ending" if binding or ending else "stone")
+	g.say([] if ending else ["u_bind"] if binding else ["u_finale"] if g.Boons.ready(s.bound_essences) and not g.mine.ended else ["u_stone"])
 	if binding: g.sounds.play("win")
 	resized.connect(build)
 	build()
@@ -59,6 +60,16 @@ func build() -> void:
 			go_button())
 		add_child(b)
 		pads[n] = spot(i)
+	if not binding and g.Boons.ready(s.bound_essences):
+		var e := Key.make(Rect2(middle().x - 88, middle().y - 88, 176, 176), "", "", Color("332c5e"), func():
+			g.sounds.play("bong", 0.7)
+			g.last_night())
+		e.set_meta("id", "eclipse")
+		e.picked = true
+		e.draw_more = func(z, m):
+			P.fit(z, "f_eclipse", Vector2(m.x, m.y - 16), Vector2(132, 132))
+			P.text(z, "The Eclipse", Vector2(m.x, m.y + 64), 25, P.CREAM)
+		add_child(e)
 	go_button()
 func go_button() -> void:
 	if go_on: go_on.queue_free()
@@ -122,7 +133,10 @@ func _draw() -> void:
 	var line: String = "Nine nights are over. Give the stone this name." if binding else "This name is true. You can play it again." if at in s.bound_essences else "Hold the tower for nine nights. The %s rival comes on nights 3, 6 and 9." % at
 	var y := r.position.y + 230 + P.para(self, line, Rect2(r.position.x + 28, r.position.y + 230, r.size.x - 56, 110), 24, P.INK, true) + 10
 	if not binding and at != s.route and g.has_run() and s.phase != "defeat": P.para(self, "This ends your run on night %d." % s.day, Rect2(r.position.x + 28, y, r.size.x - 56, 56), 22, P.RED, true)
-	else: P.text(self, "%d of 32 names" % s.bound_essences.size(), Vector2(x, r.end.y - 34), 28, P.GREY)
+	else:
+		var left: int = g.Boons.NAMES_TO_END - s.bound_essences.size()
+		P.text(self, "%d of 32 names" % s.bound_essences.size(), Vector2(x, r.end.y - 34), 28, P.GREY)
+		if not binding: P.para(self, "%d more, and the Eclipse comes." % left if left > 0 else "The Eclipse is waiting!" if not g.mine.ended else "You beat the Eclipse!", Rect2(r.position.x + 28, r.end.y - 84, r.size.x - 56, 34), 23, P.PURPLE, true)
 func the_end() -> void:
 	var c := Vector2(size.x / 2, size.y * 0.42)
 	for i in 24:

@@ -18,13 +18,20 @@ func _ready() -> void:
 			most = s.stats.tower_damage[k]
 			worst = k
 	if most < 4 and won: worst = ""
-	g.sounds.tune("night")
+	g.sounds.tune("ending" if won and s.finale else "dawn" if won else "lost")
 	var lines: Array = ["u_win%d" % (s.day % 3)] if won else ["u_lose" if s.gentle else "u_over"]
-	if worst != "": lines.append("f_" + worst)
+	if s.finale: lines = ["u_sunup"] if won else ["u_again"]
+	if worst != "" and not s.finale: lines.append("f_" + worst)
 	if won and not s.stats.has("paid"):
 		# Once for every night, also when the page is opened again
 		s.stats.paid = true
-		g.reward(2)
+		g.reward(2 if not s.finale else 15)
+		var got: int = s.Boons.dust(s)
+		s.stats.dust = got
+		g.get_dust(got)
+		if s.finale:
+			g.mine.ended = true
+			g.Keep.keep_tower(g.mine)
 		g.keep()
 	g.say(lines)
 	resized.connect(build)
@@ -35,18 +42,29 @@ func build() -> void:
 	add_child(Key.make(Rect2(20, 16, 84, 84), "home", "", P.RED, func():
 		g.sounds.play("tap")
 		g.go("title")))
-	var b := Key.make(Rect2(size.x / 2 - 250, size.y - 132, 500, 112), "next", "Next night" if won else "Try this night again" if s.gentle else "New run", P.GREEN, func():
+	var b := Key.make(Rect2(size.x / 2 - 250, size.y - 132, 500, 112), "next", ("The end" if won else "Try again") if s.finale else "Next night" if won else "Try this night again" if s.gentle else "New run", P.GREEN, func():
 		g.sounds.play("ding")
+		if s.finale:
+			g.finale_over(won)
+			if won: g.go("stone", {ending = true})
+			else: g.last_night()
+			return
 		if won: s.next_night()
 		elif s.gentle: g.try_again()
 		else: g.new_run()
 		g.suit()
 		g.keep()
-		g.go("night"))
+		g.carry_on() if won else g.go("night"))
 	b.picked = true
 	b.size_px = 46 if won else 38
 	add_child(b)
-	if won or not s.gentle: return
+	if not won and g.any_to_build():
+		var up := Key.make(Rect2(20, size.y - 116, 250, 88), "", "Build the tower", P.TEAL, func():
+			g.sounds.play("tap")
+			g.go("tower"))
+		up.size_px = 26
+		add_child(up)
+	if won or not s.gentle or s.finale: return
 	var fresh := Key.make(Rect2(size.x - 264, size.y - 116, 240, 88), "", "From night 1", P.BLUE, func():
 		g.sounds.play("tap")
 		g.new_run()
@@ -63,12 +81,13 @@ func _draw() -> void:
 	if won:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.72, 0.42, 0.5))
 		P.fit(self, "i_Sun", Vector2(size.x / 2, 250 - minf(1, t) * 40), Vector2(420, 420), Color(1, 1, 1, 0.55))
-	P.title(self, "Good morning!" if won else "The tower is worn out", Vector2(size.x / 2 + 20, 66), 66, t)
+	P.title(self, ("The sun is back!" if won else "The Eclipse was stronger") if s.finale else "Good morning!" if won else "The tower is worn out", Vector2(size.x / 2 + 20, 66), 66, t)
 	var r := Rect2(size.x / 2 - 540, 134, 1080, size.y - 296)
 	P.panel(self, r, P.CREAM)
 	var y := r.position.y
 	# Three numbers in a row
-	var row := [["g_heart", str(ceili(s.hp)), "hearts left"], ["f_minion", str(int(s.stats.kills)), "sent home"], ["g_steam", str(int(s.stats.reactions)), "made steam"]]
+	var row := [["g_heart", str(ceili(s.hp)), "hearts left"], ["f_minion", str(int(s.stats.kills)), "sent home"], ["m_Chain", "x%d" % int(s.stats.get("best_combo", 0)), "best combo"]]
+	if won: row.append(["i_dust", "+%d" % int(s.stats.get("dust", 0)), "stardust"])
 	if s.stats.get("cast_stops", {}).size():
 		var n := 0
 		for k in s.stats.cast_stops: n += s.stats.cast_stops[k]
@@ -81,7 +100,7 @@ func _draw() -> void:
 		P.text(self, row[i][1], c + Vector2(42, -14), 60, P.RED)
 		P.text(self, row[i][2], c + Vector2(42, 34), 23, P.GREY)
 	draw_rect(Rect2(r.position.x + 40, y + 154, r.size.x - 80, 3), Color(P.INK, 0.15))
-	if worst != "":
+	if worst != "" and not s.finale:
 		P.fit(self, "f_" + worst, Vector2(r.position.x + 122, y + 162 + (r.size.y - 166) / 2), Vector2(170, r.size.y - 186))
 		P.left(self, g.words.foes[worst][0] + ("" if won else " got you!"), Vector2(r.position.x + 236, y + 198), 36, P.RED)
 		P.para(self, g.words.foes[worst][1], Rect2(r.position.x + 236, y + 226, 470, r.size.y - 240), 28)
@@ -92,4 +111,4 @@ func _draw() -> void:
 			P.text(self, s.POTIONS[help[i]].label, Vector2(c.x, r.end.y - 28), P.size_for(s.POTIONS[help[i]].label, 118, 22), P.INK)
 	else:
 		P.hero(self, g.hero(), Vector2(r.position.x + 150, r.end.y - 20), minf(170, r.size.y - 200), t * 8, 0, true)
-		P.para(self, g.ui("win%d" % (s.day % 3)), Rect2(r.position.x + 290, y + 188, 700, 100), 38)
+		P.para(self, g.ui(("sunup" if won else "again") if s.finale else "win%d" % (s.day % 3)), Rect2(r.position.x + 290, y + 188, 700, 100), 38)

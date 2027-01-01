@@ -15,6 +15,7 @@ const Moments=preload("res://alchemy/engine/night_moments.gd")
 const Rhythm=preload("res://alchemy/engine/siege_rhythm.gd")
 const Lanes=preload("res://alchemy/engine/battle_lanes.gd")
 const Roster=preload("res://alchemy/engine/roster.gd")
+const Boons=preload("res://alchemy/engine/boons.gd")
 static var ENEMIES = make_enemies()
 static var ENEMY_NAMES = make_names()
 static var ENEMY_NOTES = make_notes()
@@ -28,10 +29,12 @@ const BASE_ENEMIES = {
  "veil": {"hp": 56.0, "speed": 86.0, "armor": 0.0, "damage": 8.0, "windup": 1.1, "interval": 2.3, "veiled": true},
  "ram": {"hp":150.0,"speed":48.0,"armor":8.0,"damage":12.0,"windup":1.5,"interval":3.2,"mass":2.0,"role":"charge"},
  "scribe": {"hp":65.0,"speed":48.0,"armor":0.0,"damage":3.0,"windup":1.7,"interval":3.0,"role":"ward"},
+ "eclipse": {"hp":1900.0,"speed":0.0,"armor":2.0,"damage":0.0,"windup":2.6,"interval":5.0,"mass":9.0},
  "rival": {"hp":145.0,"speed":0.0,"armor":0.0,"damage":0.0,"windup":1.25,"interval":4.75,"mass":1.5}
 }
-const BASE_NAMES = {"minion": "Crowd", "runner": "Sprinter", "bruiser": "Iron brute", "warden": "Ward bearer", "regenerator": "Regenerator", "healer": "Mender", "veil": "Veil stalker", "ram":"Iron Ram", "scribe":"Ward Scribe", "rival":"Fire Acolyte"}
+const BASE_NAMES = {"eclipse": "The Eclipse", "minion": "Crowd", "runner": "Sprinter", "bruiser": "Iron brute", "warden": "Ward bearer", "regenerator": "Regenerator", "healer": "Mender", "veil": "Veil stalker", "ram":"Iron Ram", "scribe":"Ward Scribe", "rival":"Fire Acolyte"}
 const BASE_NOTES = {
+ "eclipse": "It covers the sun. Hit it hard while its light grows to stop the beam.",
  "minion": "Low health, light mass, travels in groups. Splash, fields and chains punish density.",
  "runner": "Sprints in short bursts. Tethers catch its speed, movement wounds punish running, and gusts push its light body back.",
  "bruiser": "8 armor and heavy mass. Resists pushes, but armor dissolves and long attack windups can be interrupted.",
@@ -143,6 +146,20 @@ var held = 0.0
 var held_all = 0.0
 ## Easy nights: foes have less health, walk slower and hit softly. The rules stay the same.
 var gentle = false
+## Dark nights: for those who have held a name already. Foes are tougher and a little quicker.
+var dark = false
+var charms:Array = []
+var charm_offer:Array = []
+var charm_picks = 0
+var lively = false        # combos and the Moonburst are on. The old rule tests play without them
+var combo = 0
+var combo_left = 0.0
+var frenzy = 0.0
+var burst = 0.0
+var stood = false
+var finale = false
+var schedule_extra:Array = []
+var hold_clock = 0.0
 
 
 func _init(run_seed: int = 1731):
@@ -160,6 +177,7 @@ func set_pace():
  pace = 0.5 + 0.0125 * (day - 1) if gentle else 0.7 + 0.019 * (day - 1)
  breathe = 14.0 if gentle else 7.0
  early_soft = true
+ lively = true
 
 ## Which of the three waves is on now: 1, 2 or 3.
 func wave()->int:return mini(3, int(clock / 10.0) + 1)
@@ -198,12 +216,13 @@ func _build_schedule():
  Lanes.plan(self)
  TurretTools.add_trial_patrol(self)
  Contracts.apply(self)
+ if finale:Boons.plan(self)
 
 func _apply_night_moment():
  Moments.apply(self)
 
 func next_night() -> bool:
- if phase != "victory" or day>=9 or not pending_binding.is_empty() or not anchor_choices().is_empty(): return false
+ if phase != "victory" or finale or day>=9 or not pending_binding.is_empty() or not anchor_choices().is_empty(): return false
  day += 1
  night_contract = ""
  furthest_night=maxi(furthest_night,day)
@@ -217,8 +236,11 @@ func next_night() -> bool:
  held = 0.0
  held_all = 0.0
  actions = 2 + int(bonuses.get("night_actions", 0))
- gold += 25
+ gold += 25 + int(bonuses.get("nightGold", 0))
  if gentle:hp = minf(100, hp + 20)
+ hp = minf(100, hp + bonuses.get("dawnHeal", 0))
+ charm_picks += 1
+ charm_offer = []
  mana = max_mana()
  deployments_left = 1 + int(bonuses.get("startTurretCore", 0))
  tests_this_night = 0
@@ -475,6 +497,7 @@ func start() -> bool:
  if phase != "planning" or not pending_binding.is_empty() or not anchor_choices().is_empty():
   return false
  phase = "siege"
+ Boons.start(self)
  events.append({"type": "start"})
  return true
 
@@ -488,6 +511,13 @@ func spawn(kind: String, x: float = 929.0) -> Dictionary:
  e.base_speed = info.speed * (0.82 if gentle else 1.0)
  if gentle:
   e.hp *= 0.62;e.max_hp = e.hp
+ if dark:
+  e.hp *= 1.25;e.base_speed *= 1.06
+ # Charms make the player stronger every night, so on full and dark nights the foes keep up
+ if lively and not gentle:e.hp *= 1.0 + (0.33 if dark else 0.11) * pow(3.5 if finale else day - 1, 1.3)
+ if lively and not gentle:e.max_hp = e.hp
+ e.base_speed *= 1.0 - 0.09 * minf(4, bonuses.get("foeSlow", 0))
+ if kind == "eclipse":Boons.boss_born(self, e)
  e.mass = info.get("mass", 0.8 if kind == "runner" else 1.0)
  e.shield = info.get("shield", 0.0); e.max_shield = e.shield
  e.regen = info.get("regen", 0.0); e.shield_regen = info.get("shield_regen", 0.0)
@@ -536,10 +566,11 @@ func cast(kind: String, point: Vector2) -> bool:
   return true
  var flight = 0.16 if kind == "Spell" else bottle_flight_time()
  if kind == "Spell":
-  cast_cooldown = maxf(0.12, 0.36 * (1.0 - bonuses.get("spell_haste", 0.0)) / (1 + bonuses.get("spellCooldown", 0) * 0.12))
+  cast_cooldown = maxf(0.12, 0.36 * (1.0 - bonuses.get("spell_haste", 0.0)) / (1 + bonuses.get("spellCooldown", 0) * 0.12)) * (0.5 if frenzy > 0 else 1.0)
   stats.basic_casts += 1
  else:
-  stock[kind] -= 1
+  if bonuses.get("bottleBack", 0) > 0 and rng.randf() < 0.25 * bonuses.bottleBack:events.append({"type":"bottle_back", "kind":kind})
+  else:stock[kind] -= 1
   cast_cooldown = maxf(0.2, 0.52 / (1 + bonuses.get("potionHaste", 0) * 0.1))
   stats.throws += 1
   if flight < 0.58:
@@ -565,6 +596,7 @@ func damage(e: Dictionary, amount: float, source: String, pierce: bool = false, 
   actual += brittle; e.status.brittle = 0.0
   stats["setup_shatters"] = stats.get("setup_shatters", 0) + 1
   Feedback.report(self,e,"shattered")
+ actual *= Boons.force(self, e, source)
  var shield_fraction = 1.0 - clampf(shield_pierce, 0, 1)
  var shield_before:float = e.shield
  var absorbable: float = actual * shield_fraction
@@ -595,6 +627,7 @@ func damage(e: Dictionary, amount: float, source: String, pierce: bool = false, 
  if (actual+absorbed)>0 and buffs.get("SoulTithe",0)>0 and (source in ["Spell","SteamBolt","EchoFlame"] or source in Night.SPELLS):
   e.status.SoulTithe=3.0
  if e.kind=="rival":Rivals.hit(self,e,actual,not pierce)
+ if e.kind=="eclipse":Boons.boss_hit(self,e,actual)
  if not pierce and actual+absorbed>0:
   events.append({"type":"hit","enemy":e.id,"pos":Vector2(e.x,e.y-22),"source":source,"shield":absorbed>0})
  e.hit = 0.1
@@ -604,6 +637,7 @@ func damage(e: Dictionary, amount: float, source: String, pierce: bool = false, 
   if e.get("contract_target", false):
    stats["contract_targets"] = stats.get("contract_targets", 0) + 1
   Roster.died(self,e)
+  Boons.killed(self,e)
   if not e.get("rewarded",true):
    events.append({"type":"death","pos":Vector2(e.x,e.y),"kind":e.kind});return
   var base_reward = 12 if e.kind=="rival" else (8 if e.kind in ["bruiser","ram"] else 3)
@@ -631,10 +665,10 @@ func economic_reward(source:String,extra_gold:int,extra_mana:float=0,repair:floa
 func impact(kind: String, point: Vector2):
  if kind == "Spell":
   var target = {}
-  var amount = 9 + bonuses.get("spell_damage", 0) + bonuses.get("spellDamage", 0)
+  var amount = Boons.wand(self, 9 + bonuses.get("spell_damage", 0) + bonuses.get("spellDamage", 0))
   var best = maxf(15, 39.0 + bonuses.get("spellRadius", 0))
   for e in enemies:
-   var d = Vector2(e.x, e.y - 17).distance_to(point)
+   var d = Vector2(e.x, e.y - 17).distance_to(point) - (58.0 if e.kind == "eclipse" else 0.0)
    if e.hp > 0 and d < best: best = d; target = e
   if not target.is_empty():
    if target.armor > 0: amount += minf(target.armor, bonuses.get("bruiserSpell", 0) * 3)
@@ -704,7 +738,9 @@ func tick(delta: float):
   if clock + delta >= mark and mark < WAVE_END:
    held = 0.0
    events.append({"type":"wave", "n":wave() + 1})
-  clock = minf(WAVE_END, clock + delta)
+   Boons.wave(self)
+  if not Boons.hold(self, delta):clock = minf(WAVE_END, clock + delta)
+ Boons.tick(self, real)
  for enemy in enemies:Roles.expire_ward(enemy,delta)
  Magic.tick(self, delta)
  anchor_pulse+=delta
@@ -768,6 +804,9 @@ func tick(delta: float):
   if e.kind=="rival":
    if e.hp>0:Rivals.tick(self,e,delta)
    continue
+  if e.kind=="eclipse":
+   if e.hp>0:Boons.boss_tick(self,e,delta)
+   continue
   if Roles.tick(self,e,delta):continue
   if e.hp <= 0 or e.stun > 0 or e.sleep > 0:
    continue
@@ -797,6 +836,10 @@ func tick(delta: float):
   var child=spawn("minion",clampf(entry.x,TOWER_X+35,932));child.y=entry.y
   child.hp=24;child.max_hp=24;child.rewarded=false;child.base_speed=72
  spawn_queue.clear()
+ for entry in schedule_extra:spawn(entry.kind, entry.x)
+ schedule_extra.clear()
+ if finale and clock > 2 and not enemies.any(func(e):return e.kind == "eclipse"):clock = WAVE_END
+ if hp <= 0 and Boons.saved(self):pass
  if hp <= 0:
   phase = "defeat"
  elif clock >= WAVE_END:
@@ -811,7 +854,7 @@ func tick(delta: float):
   events.append({"type": "finish", "phase": phase})
 
 func hurt_tower(e:Dictionary,amount:float,feedback:bool=true):
- var raw=amount*(0.4 if gentle else 0.8)*(1.0-minf(.6,bonuses.get("tower_armor",0)))*(1.0-e.get("weak",0) if e.get("weak_time",0)>0 else 1.0)
+ var raw=amount*(0.4 if gentle else 0.8 * (1.0 + (0.13 if dark else 0.10) * (3.5 if finale else day - 1)) if lively else 0.8)*(1.0-minf(.6,bonuses.get("tower_armor",0)))*(1.0-e.get("weak",0) if e.get("weak_time",0)>0 else 1.0)
  if e.status.get("rival_fury",0)>0:raw*=1.0+e.status.get("rival_power",0)
  if buffs.get("BastionField",0)>0:
   var absorbed=minf(mana,raw*.5);mana-=absorbed;raw-=absorbed
@@ -823,6 +866,7 @@ func hurt_tower(e:Dictionary,amount:float,feedback:bool=true):
   var band=clampi(floori(clock/10.0),0,2)
   stats.tower_damage_bands[band]+=dealt
  if feedback and dealt>0:events.append({"type":"tower_hit","amount":dealt})
+ if bonuses.get("thorns",0)>0 and e.has("hp") and e.hp>0:damage(e,16.0*bonuses.thorns,"Tower",true)
 
 func grant_anchor_supplies():
  if supply_day==day or bonuses.get("dailyRandomPotions",0)<=0:return
@@ -847,7 +891,7 @@ func _update_tower(delta:float):
   if target.is_empty() or (target.sleep>0 and e.sleep<=0) or ((target.sleep>0)==(e.sleep>0) and e.x<target.x):target=e
  if target.is_empty():return
  tower_cooldown=TOWER_INTERVAL
- damage(target,TOWER_DAMAGE,"Tower")
+ damage(target,TOWER_DAMAGE+bonuses.get("towerBolt",0),"Tower")
  stats.tower_shots=stats.get("tower_shots",0)+1
  events.append({"type":"tower_shot","from":TOWER_MUZZLE,"pos":Vector2(target.x,target.y-20)})
 

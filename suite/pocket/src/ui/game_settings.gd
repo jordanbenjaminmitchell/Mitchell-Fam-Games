@@ -23,6 +23,7 @@ var large_text := false     # bigger small text
 var touch_mode := false     # on-screen aim, power and shoot controls
 var frame_cap := 0          # index into FRAME_CAPS
 var window_size := 1        # index into WINDOW_SIZES
+var level := -1             # how hard: -1 is Relaxed, 0 Classic, then the levels that wins open
 var screen_layout := 0      # index into SCREEN_LAYOUTS
 var guide_lines := 1        # index into GUIDE_LINES; All balls by default
 var guide_rev := 2          # settings saved before All balls became the default get it once
@@ -55,7 +56,7 @@ const ACTIONS := {
 
 var keys := {}
 
-const KEYS := ["master", "music", "sfx", "fullscreen", "vsync", "shake", "reduced_motion", "aim_speed", "pull", "invert_drag", "click_shoot", "colorblind", "number_tags", "large_text", "touch_mode", "frame_cap", "window_size", "screen_layout", "guide_lines", "pause_on_hit", "guide_rev", "smooth_arrows", "fine_drag", "dev_mode", "invert_aim", "particles_min", "score_preview", "edge_pad"]
+const KEYS := ["master", "music", "sfx", "fullscreen", "vsync", "shake", "reduced_motion", "aim_speed", "pull", "invert_drag", "click_shoot", "colorblind", "number_tags", "large_text", "touch_mode", "frame_cap", "window_size", "level", "screen_layout", "guide_lines", "pause_on_hit", "guide_rev", "smooth_arrows", "fine_drag", "dev_mode", "invert_aim", "particles_min", "score_preview", "edge_pad"]
 
 
 func load_file() -> void:
@@ -144,6 +145,7 @@ func _clamp() -> void:
 	frame_cap = clampi(int(frame_cap), 0, FRAME_CAPS.size() - 1)
 	edge_pad = clampi(int(edge_pad), 0, EDGE_PADS.size() - 1)
 	window_size = clampi(int(window_size), 0, WINDOW_SIZES.size() - 1)
+	level = clampi(int(level), -1, Catalog.HANDICAPS.size() - 1)
 	screen_layout = clampi(int(screen_layout), 0, SCREEN_LAYOUTS.size() - 1)
 	guide_lines = clampi(int(guide_lines), 0, GUIDE_LINES.size() - 1)
 	pause_on_hit = bool(pause_on_hit)

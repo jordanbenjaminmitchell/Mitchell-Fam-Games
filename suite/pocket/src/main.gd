@@ -4,8 +4,8 @@ extends Node2D
 
 enum S { TITLE, AIM, PLACE, STRIKE, ROLL, TALLY, CLEAR, SHOP, OVER, PICK, HOLD }
 
-const TABLE_ORIGIN := Vector2(445, 99)
-const TABLE_SCALE := 1.05
+const TABLE_ORIGIN := Vector2(329, 186)
+const TABLE_SCALE := 0.94
 const MAX_SPEED := 2250.0
 const MIN_SPEED := 90.0
 const DRAG_FULL := 230.0
@@ -17,7 +17,7 @@ var F_PIXB: Font = preload("res://pocket/fonts/title.tres")
 ## Rounded and smooth: every score, price and ball number uses this, so headings can stay pixel art.
 var F_NUM: Font = _number_font()
 
-var app: Node              # Mitchellaneous Games, when it is played inside the app
+var app: Node              # Siren City & Friends, when it is played inside the app
 var front := false          # the first page is open, so going back leaves the game
 var state := S.TITLE
 var run := RunState.new()
@@ -94,7 +94,7 @@ func _refresh_discovery() -> void:
 		return
 	var d := Catalog.discovery(String(run.current().id))
 	var pay := "+$%d" % int(d.money) + (", +%d Chalk" % int(d.chalk) if int(d.chalk) > 0 else "")
-	lbl_discovery.text = ("✓ Discovery made: %s" % d.text) if run.discovery_done else "Discovery: %s (%s)" % [d.text, pay]
+	lbl_discovery.text = ("Done: %s" % d.text) if run.discovery_done else "%s (%s)" % [d.text, pay.replace(" ", "\u00a0")]
 	lbl_discovery.modulate = Color(1, 1, 1, 0.55) if run.discovery_done else Color(1, 1, 1, 1)
 var lbl_target: Label
 var lbl_score: Label
@@ -129,6 +129,11 @@ var banner_t := 0.0
 var flags_label: Label
 var log_label: Label
 var left_panel: Control
+var right_panel: Control
+var hud: Control
+var ribbon: PanelContainer
+var bet_button: Button
+var heat_word: Label
 var desktop_ctrl: HBoxContainer
 var lbl_bounty: RichTextLabel
 var heat_fire: FireFx
@@ -172,6 +177,7 @@ func _ready() -> void:
 	add_child(fit_timer)
 	meta.load_file()
 	records.load_file()
+	research.load_file()
 	screens = MetaScreens.new(self)
 	_show_title()
 
@@ -224,87 +230,77 @@ func _new_rack() -> void:
 ## Dealt face down each table. Bet the stake blind, peek for half the stake,
 ## or pass; the first shot closes the betting.
 func _refresh_bet() -> void:
-	if lbl_bounty == null:
+	if bet_button == null:
 		return
-	if run.bounty == "":
-		# No side bet this table (you couldn't afford one): hide last table's card.
-		lbl_bounty.text = "No side bet this table"
-		lbl_bounty.visible = true
-		for c in bet_row.get_children():
-			bet_row.remove_child(c)
-			c.queue_free()
-		bet_row.visible = false
-		_hide_bet_zoom()
-		return
-	var bt: Dictionary = Catalog.BOUNTIES[run.bounty]
-	var goal := BetCard.bet_text(run.bounty, run.target())
-	# A bet you have taken is always shown: you need to know what you are playing for.
-	var known: bool = run.bet_peeked or run.bet_state == "taken" or run.bet_state == "won" or run.bet_state == "passed" and run.shots_taken > 0
-	var what: String = goal if known else "face down"
+	_hide_bet_zoom()
+	var open := run.bounty != "" and run.bet_open() and state == S.AIM
+	bet_button.visible = open
+	if open:
+		bet_button.text = "Side bet: $%d" % run.bet_stake()
 	var line := ""
-	match run.bet_state:
-		"offer":
-			line = "Side bet (%s): stake $%d, a %s bet pays $%d" % [what, run.bet_stake(), Catalog.BET_TIERS[int(bt.tier)] if known else "hidden", run.bounty_reward()] if known else "Side bet, face down: stake $%d. Easy, Medium or Hard pays up to $%d." % [run.bet_stake(), run.bet_stake() + int(round(run.bet_stake() * (3.0 + 0.5 * mini(int(run.table_index / 3), 2))))]
-		"taken":
-			line = "Side bet: %s. $%d riding (%s), pays $%d" % [goal, run.bet_stake(), Catalog.BET_TIERS[int(bt.tier)], run.bounty_reward()]
-		"won":
-			line = "Side bet WON: %s" % goal
-		_:
-			line = "Side bet passed: it was \"%s\"" % goal if run.shots_taken > 0 else "Side bet passed"
+	if run.bounty != "" and not open:
+		var goal := BetCard.bet_text(run.bounty, run.target())
+		match run.bet_state:
+			"taken":
+				line = "Your bet: %s. Pays $%d" % [goal, run.bounty_reward()]
+			"won":
+				line = "Bet won: %s" % goal
+			_:
+				line = "No bet taken"
 	lbl_bounty.add_theme_color_override("default_color", PocketPaper.ink(Color(0.5, 1.0, 0.6) if run.bet_state == "won" else Color(1.0, 0.85, 0.35)))
-	# Keep the goal readable throughout the table, even when the card is small.
 	lbl_bounty.text = Glossary.link(line)
-	lbl_bounty.visible = true
-	for c in bet_row.get_children():
-		bet_row.remove_child(c)
-		c.queue_free()
-	bet_row.visible = true
+	lbl_bounty.visible = line != ""
+
+
+## The side bet up close: what it asks, what it costs and the three things you can do.
+func _show_bet() -> void:
+	if not run.bet_open():
+		return
+	_clear_overlay()
+	_dim(0.6)
+	var v := _center_panel(760, 420)
+	v.add_child(_label("SIDE BET", 36, Color(0.98, 0.8, 0.4), F_PIXB))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	v.add_child(row)
 	var holder := Control.new()
-	holder.custom_minimum_size = BetCard.SIZE * BET_CARD_SCALE
-	holder.mouse_filter = Control.MOUSE_FILTER_STOP
-	holder.tooltip_text = ""
+	holder.custom_minimum_size = BetCard.SIZE
+	holder.name = "bet_card"
 	var card := BetCard.from_run(run)
-	card.scale = Vector2.ONE * BET_CARD_SCALE
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(card)
-	holder.name = "bet_card"
-	# Rest on it (or tap it) to see it full size beside the panel.
-	holder.mouse_entered.connect(func(): _show_bet_zoom(holder))
-	holder.mouse_exited.connect(_hide_bet_zoom)
-	holder.gui_input.connect(func(e):
-		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
-			if bet_zoom != null and bet_zoom.visible:
-				_hide_bet_zoom()
-			else:
-				_show_bet_zoom(holder))
-	bet_row.add_child(holder)
-	if not (run.bet_open() and state == S.AIM):
-		return
+	row.add_child(holder)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	bet_row.add_child(col)
+	col.add_theme_constant_override("separation", 10)
+	row.add_child(col)
+	var tier := Catalog.BET_TIERS[int(Catalog.BOUNTIES[run.bounty].tier)] as String
+	var words := "%s\n%s bet. Win it and you get $%d back." % [BetCard.bet_text(run.bounty, run.target()), tier, run.bounty_reward()] if run.bet_peeked else "The goal is face down. Bet blind, or pay a little to look first."
+	var l := _label(words, 22, Color.WHITE, F_REG)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(480, 0)
+	col.add_child(l)
 	var bet := _button("Bet $%d" % run.bet_stake(), func():
 		if run.take_bet():
 			sfx.play("coin", 0.8)
-			_flash_banner("BET: " + str(Catalog.BOUNTIES[run.bounty].name).to_upper(), Color(1.0, 0.85, 0.35), 2.0)
+			_clear_overlay()
+			_flash_banner(BetCard.bet_text(run.bounty, run.target()), Color(1.0, 0.85, 0.35), 2.4)
 			_refresh_hud()
 			_save_progress(), Color(1.0, 0.85, 0.35))
 	bet.disabled = run.money < run.bet_stake()
-	var peek := _button("Peek $%d" % (run.bet_stake() / 2), func():
+	var peek := _button("Look first: $%d" % (run.bet_stake() / 2), func():
 		if run.peek_bet():
 			sfx.play("coin", 0.5, 1.4)
 			_refresh_hud()
-			_save_progress(), Color(0.6, 0.8, 1.0))
-	peek.disabled = run.bet_peeked or run.money < run.bet_stake() / 2
-	var nope := _button("Pass", func():
-		run.pass_bet()
-		_refresh_hud(), Color(0.6, 0.62, 0.66))
+			_save_progress()
+			_show_bet(), Color(0.6, 0.8, 1.0))
+	peek.disabled = run.money < run.bet_stake() / 2
+	peek.visible = not run.bet_peeked
+	var nope := _button("No thanks", func():
+		_clear_overlay(), Color(0.6, 0.62, 0.66))
 	for b in [bet, peek, nope]:
-		b.add_theme_font_size_override("font_size", 14)
-		b.custom_minimum_size = Vector2(0, 38 if settings.touch_mode else 30)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 62)
+		b.add_theme_font_size_override("font_size", 24)
 		col.add_child(b)
 
 
@@ -536,7 +532,7 @@ func _refresh_items() -> void:
 
 func _item_button(id: String, tool: bool) -> Control:
 	var b := Button.new()
-	var sz := 46.0 if settings.touch_mode else 40.0
+	var sz := 64.0
 	b.custom_minimum_size = Vector2(sz, sz)
 	b.focus_mode = Control.FOCUS_NONE
 	if id == "":
@@ -556,9 +552,9 @@ func _item_button(id: String, tool: bool) -> Control:
 	ic.size = Vector2(sz - 10.0, sz - 10.0)
 	b.add_child(ic)
 	if tool:
-		var pip := _label(str(charges), 12, Color(1.0, 0.9, 0.5) if charges > 0 else Color(0.6, 0.6, 0.6), F_NUM)
+		var pip := _label(str(charges), 19, Color(1.0, 0.9, 0.5) if charges > 0 else Color(0.6, 0.6, 0.6), F_NUM)
 		pip.add_theme_color_override("font_color", Color("ffd98a") if charges > 0 else Color("a89c86"))
-		pip.position = Vector2(sz - 14.0, sz - 18.0)
+		pip.position = Vector2(sz - 17.0, sz - 27.0)
 		b.add_child(pip)
 		if charges <= 0:
 			b.modulate = Color(1, 1, 1, 0.45)
@@ -1727,24 +1723,33 @@ func _process(delta: float) -> void:
 	if touch_shoot:
 		var label := "SHOOT"
 		if state == S.ROLL:
-			label = "PAUSE"
+			label = "STOP"
 		elif state == S.PICK or (state == S.HOLD and hold_action != ""):
 			label = "CANCEL"
 		elif state == S.HOLD:
-			label = "PLAY ON"
+			label = "GO ON"
 		if state == S.AIM and shoot_hold >= 0.0:
 			shoot_hold += delta
 			var bars := int(clampf(shoot_hold / SHOOT_HOLD, 0.0, 1.0) * 5.0)
-			label = "HOLD " + "▮".repeat(bars) + "▯".repeat(5 - bars)
+			label = "HOLD\n" + "▮".repeat(bars) + "▯".repeat(5 - bars)
 			if shoot_hold >= SHOOT_HOLD:
 				shoot_hold = -1.0
 				shoot_fired = true
 				_shoot(power)
 		elif state == S.AIM:
-			label = "HOLD TO SHOOT"
+			label = "HOLD\nTO SHOOT"
 		if touch_shoot.text != label:
 			touch_shoot.text = label
 		touch_place.visible = state == S.AIM and is_break
+	if ribbon:
+		left_panel.visible = state != S.SHOP      # the shop lies over both sides
+		right_panel.visible = state != S.SHOP
+		lbl_line.visible = state == S.TALLY
+		touch_hint.visible = not lbl_line.visible
+		ribbon.visible = (lbl_line.text if lbl_line.visible else touch_hint.text) != "" and not (state in [S.TITLE, S.SHOP, S.OVER, S.CLEAR, S.ROLL, S.STRIKE]) and not banner.visible and overlay.get_child_count() == 0
+		if ribbon.visible:
+			ribbon.reset_size()
+			ribbon.position = Vector2((fit.view.x - ribbon.size.x) * 0.5, 738 - ribbon.size.y)
 	if finger_down:
 		finger_still += delta
 	var cue_i := _cue_index()
@@ -1963,7 +1968,7 @@ func _update_coach() -> void:
 		return
 	var cue: Vector2 = sim.pos[_cue_index()]
 	if run.shots_taken == 0:
-		view.coach_text = "Drag on the table to aim, fine-tune with the FINE AIM strip,\nset power, then HOLD SHOOT. Break the rack!" if settings.touch_mode else "Press on the table, drag BACK and release to shoot.\nFurther = harder. Break the rack!"
+		view.coach_text = "Drag on the table to aim. Push POWER up or down.\nThen hold the green button. Break the rack!" if settings.touch_mode else "Press on the table, drag BACK and release to shoot.\nFurther = harder. Break the rack!"
 	elif view.guide.get("obj_pot", false) or view.guide.get("obj2_pot", false):
 		coach_seen_pot = true
 		view.coach_text = "A gold ring = that ball is going in.\nThe tag on the pocket shows the points."
@@ -2579,6 +2584,8 @@ func _after_shot() -> void:
 		view.popup(Rack.FOOT + Vector2(0, -40), "Echo returns", Color(0.75, 0.6, 1.0), 20, 1.3)
 	for b in view.ball_nodes.values():
 		b.label_node.queue_redraw()   # Dice and Wild show their new numbers
+	if out.get("second_wind", false):
+		_flash_banner("Second Wind: 3 more Chalk!", Color(0.3, 0.55, 0.95), 2.2)
 	_log_shot(was_break, out)
 	_announce_unlocks(meta.on_shot(result, run))
 	if String(out.get("discovery", "")) != "":
@@ -2630,7 +2637,7 @@ func _after_shot() -> void:
 	if out.has("layout_changed"):
 		_rebuild_layout()
 	if out.rack_cleared:
-		_flash_banner("RACK CLEARED  +1 CHALK", Color(0.5, 1.0, 0.7), 1.6)
+		_flash_banner("All sunk! A new rack", Color(0.5, 1.0, 0.7), 1.6)
 		sfx.play("clear", 0.6)
 		_new_rack()
 		_enter_aim()
@@ -2750,7 +2757,7 @@ func _place_cue() -> void:
 func _table_cleared() -> void:
 	state = S.CLEAR
 	sfx.play("clear", 1.0)
-	_flash_banner("TABLE CLEARED!", Color(1.0, 0.85, 0.35), 2.2)
+	_flash_banner("Table cleared!", Color(1.0, 0.85, 0.35), 2.2)
 	view.add_shake(6.0)
 	for k in layout.pockets.size():
 		view.burst(layout.pockets[k].pos, Color(1, 0.85, 0.4), 30, 320)
@@ -2763,10 +2770,13 @@ func _table_cleared() -> void:
 		_announce_unlocks(meta.on_win(run.handicap))
 		if meta.handicap_cap() > old_cap:
 			unlocked_handicap = meta.handicap_cap()
+	var had := run.notes_won
 	var rows := run.payout()
+	research.earn(run.notes_won - had)
+	rows.append(["+%d Note%s" % [run.notes_won - had, "" if run.notes_won - had == 1 else "s"], 0])
 	_refresh_hud()
 	if not (final and not run.endless):
-		_flash_banner("+%d CHALK FOR THE NEXT TABLE" % run.table_refill(), Color(0.5, 0.78, 1.0), 1.6)
+		_flash_banner("+%d Chalk for the next table" % run.table_refill(), Color(0.5, 0.78, 1.0), 1.6)
 	await get_tree().create_timer(1.6).timeout
 	while paused and state == S.CLEAR:
 		await get_tree().process_frame
@@ -2782,7 +2792,7 @@ func _game_over() -> void:
 	state = S.OVER
 	RunState.clear_save()
 	sfx.play("bad", 1.0, 0.7)
-	_flash_banner("OUT OF CHALK", Color(1, 0.35, 0.3), 2.0)
+	_flash_banner("Out of Chalk", Color(1, 0.35, 0.3), 2.0)
 	await get_tree().create_timer(1.4).timeout
 	if state != S.OVER:
 		return
@@ -2843,7 +2853,7 @@ func _key(k: int) -> void:
 					spin_w.set_spin(follow, side + 0.25)
 				"place":
 					if is_break:
-						_begin_place(not run.has_perk("afterburner"))
+						_begin_place(not (run.has_perk("afterburner") or run.lv("opening") > 0))
 				"fine":
 					fine_aim = not fine_aim
 					_hint("Fine aim ON: use your aim keys (Shift = finer). Toggle again to release." if fine_aim else "Fine aim off.")
@@ -2902,7 +2912,7 @@ func _joy_button(b: int) -> void:
 					spin_w.set_spin(0.0, 0.0)
 				JOY_BUTTON_BACK:
 					if is_break:
-						_begin_place(not run.has_perk("afterburner"))
+						_begin_place(not (run.has_perk("afterburner") or run.lv("opening") > 0))
 		S.PLACE:
 			if b == JOY_BUTTON_A:
 				_place_cue()
@@ -3105,7 +3115,7 @@ var log_title: Label
 var touch_box: VBoxContainer
 var menu_btn: Button
 var info_btn_ref: Button
-var power_slider: HSlider
+var power_slider: PowerSlide
 var touch_aiming := false
 var touch_rot := 0.0
 var touch_armed := false
@@ -3127,82 +3137,78 @@ const LONG_PRESS := 0.45
 
 
 ## On-screen shot controls for phones and tablets.
+## The shot, from top to bottom: spin, power, a fine turn and the big button. The same on every device.
 func _build_touch_controls(parent: Control) -> void:
-	touch_box = VBoxContainer.new()
-	touch_box.add_theme_constant_override("separation", 6)
-	touch_box.visible = false
-	parent.add_child(touch_box)
-	touch_hint = _label("", 14, Color(0.85, 0.9, 0.85), F_REG)
-	touch_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	touch_hint.visible = false
-	touch_box.add_child(touch_hint)
-	power_slider = HSlider.new()
-	power_slider.min_value = 0.02
-	power_slider.max_value = 1.0
-	power_slider.step = 0.01
-	power_slider.custom_minimum_size = Vector2(0, 44)
-	power_slider.focus_mode = Control.FOCUS_NONE
+	touch_box = parent as VBoxContainer
+	var spin_row := HBoxContainer.new()
+	spin_row.add_theme_constant_override("separation", 6)
+	spin_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(spin_row)
+	desktop_ctrl = spin_row
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spin_row.add_child(col)
+	col.add_child(_head("SPIN"))
+	spin_w = SpinWidget.new()
+	spin_w.font = F_SEMI
+	spin_w.custom_minimum_size = Vector2(112, 128)
+	spin_w.changed.connect(_on_spin)
+	col.add_child(spin_w)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(gap)
+	for d in [1, -1]:
+		var pb := _button("+" if d > 0 else "-", func():
+			if state == S.AIM or state == S.HOLD:
+				_bump_power(d), Color(0.5, 0.85, 0.55))
+		pb.custom_minimum_size = Vector2(0, 56)
+		pb.focus_mode = Control.FOCUS_NONE
+		pb.add_theme_font_size_override("font_size", 30)
+		col.add_child(pb)
+		if d > 0:
+			power_up_btn = pb
+	var pcol := VBoxContainer.new()
+	spin_row.add_child(pcol)
+	pcol.add_child(_head("POWER"))
+	power_slider = PowerSlide.new()
+	power_slider.font = F_NUM
+	power_slider.custom_minimum_size = Vector2(88, 200)
+	power_slider.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	power_slider.value_changed.connect(func(v: float):
 		power = v
 		forecast_dirty = true)
+	pcol.add_child(power_slider)
+	power_w = PowerMeter.new()
+	power_w.visible = false
+	parent.add_child(power_w)
+	parent.add_child(_head("TURN THE SHOT"))
 	aim_dial = AimDial.new()
 	aim_dial.font = F_SEMI
 	aim_dial.turned.connect(func(deg: float):
 		if state == S.AIM and not plan_lock:
 			aim_dir = aim_dir.rotated(deg_to_rad(deg) * _aim_sign())
 			guide_dirty = true)
-	touch_box.add_child(aim_dial)
-	touch_box.add_child(power_slider)
+	parent.add_child(aim_dial)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	touch_box.add_child(row)
+	parent.add_child(row)
 	for dir in [-1.0, 1.0]:
 		var nudge := _button("<" if dir < 0 else ">", func(): pass, Color(0.6, 0.75, 0.9))
-		nudge.custom_minimum_size = Vector2(66, 58)
+		nudge.custom_minimum_size = Vector2(0, 54)
+		nudge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nudge.focus_mode = Control.FOCUS_NONE
+		nudge.add_theme_font_size_override("font_size", 28)
 		nudge.button_down.connect(func():
 			touch_rot = dir
 			_step_aim(dir))
 		nudge.button_up.connect(func(): touch_rot = 0.0)
 		row.add_child(nudge)
-		if dir < 0:
-			var shoot := _button("SHOOT", func():
-				if shoot_fired:
-					shoot_fired = false   # this release ends the hold that already shot
-					return
-				if state == S.AIM:
-					return   # aiming: SHOOT must be held, so a stray tap cannot fire
-				if state == S.PICK:
-					_cancel_pick()
-				elif state == S.HOLD and hold_action != "":
-					_cancel_hold_action()
-				elif state == S.AIM:
-					_shoot(power)
-				elif state == S.ROLL:
-					_hold()
-				elif state == S.HOLD:
-					_play_on(), Color(0.4, 0.9, 0.6))
-			shoot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			shoot.custom_minimum_size = Vector2(0, 58)
-			shoot.focus_mode = Control.FOCUS_NONE
-			shoot.add_theme_font_size_override("font_size", 24)
-			row.add_child(shoot)
-			touch_shoot = shoot
-			shoot.button_down.connect(func():
-				if state == S.AIM:
-					shoot_hold = 0.0)
-			shoot.button_up.connect(func():
-				if state == S.AIM and shoot_hold >= 0.0 and not shoot_fired:
-					_hint("Hold SHOOT to fire.")
-				shoot_hold = -1.0)
-	var plan := _button("PLAN A PAUSE", func():
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 6)
+	parent.add_child(pair)
+	var plan := _button("Plan stop", func():
 		if state == S.AIM or state == S.HOLD:
 			_toggle_plan(), Color(0.55, 0.95, 0.85))
-	plan.custom_minimum_size = Vector2(0, 46)
-	plan.focus_mode = Control.FOCUS_NONE
-	var pair := HBoxContainer.new()      # side by side, so the whole panel can be larger on a phone
-	pair.add_theme_constant_override("separation", 6)
-	touch_box.add_child(pair)
 	pair.add_child(plan)
 	touch_aim_btn = _button("", func():
 		settings.fine_drag = not settings.fine_drag
@@ -3210,28 +3216,76 @@ func _build_touch_controls(parent: Control) -> void:
 		_sync_aim_btn()
 		_save_settings()
 		_hint("Fine aim: drag anywhere on the table to turn the shot a little." if settings.fine_drag else "Point aim: drag on the table and the shot points at your finger."), Color(0.6, 0.75, 0.9))
-	touch_aim_btn.custom_minimum_size = Vector2(0, 46)
-	touch_aim_btn.focus_mode = Control.FOCUS_NONE
 	pair.add_child(touch_aim_btn)
 	for q in [plan, touch_aim_btn]:
+		q.custom_minimum_size = Vector2(0, 52)
+		q.focus_mode = Control.FOCUS_NONE
 		q.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		q.add_theme_font_size_override("font_size", 16)
+		q.add_theme_font_size_override("font_size", 17)
+		_slim(q)
 	_sync_aim_btn()
-	touch_place = _button("MOVE CUE BALL", func():
+	touch_place = _button("Move cue ball", func():
 		if state == S.AIM and is_break:
-			_begin_place(not run.has_perk("afterburner")), Color(0.9, 0.85, 0.5))
-	touch_place.custom_minimum_size = Vector2(0, 46)
+			_begin_place(not (run.has_perk("afterburner") or run.lv("opening") > 0)), Color(0.9, 0.85, 0.5))
+	touch_place.custom_minimum_size = Vector2(0, 52)
 	touch_place.focus_mode = Control.FOCUS_NONE
 	touch_place.visible = false
-	touch_box.add_child(touch_place)
+	parent.add_child(touch_place)
+	var shoot := _button("SHOOT", func():
+		if shoot_fired:
+			shoot_fired = false   # this release ends the hold that already shot
+			return
+		if state == S.AIM:
+			return   # aiming: SHOOT must be held, so a stray tap cannot fire
+		if state == S.PICK:
+			_cancel_pick()
+		elif state == S.HOLD and hold_action != "":
+			_cancel_hold_action()
+		elif state == S.ROLL:
+			_hold()
+		elif state == S.HOLD:
+			_play_on(), Color(0.4, 0.9, 0.6))
+	shoot.custom_minimum_size = Vector2(0, 112)
+	shoot.focus_mode = Control.FOCUS_NONE
+	shoot.add_theme_font_size_override("font_size", 33)
+	parent.add_child(shoot)
+	touch_shoot = shoot
+	shoot.button_down.connect(func():
+		if state == S.AIM:
+			shoot_hold = 0.0)
+	shoot.button_up.connect(func():
+		if state == S.AIM and shoot_hold >= 0.0 and not shoot_fired:
+			_hint("Hold the green button to shoot.")
+		shoot_hold = -1.0)
+
+
+## A small heading over a group of controls.
+func _head(t: String) -> Label:
+	var l := _label(t, 17, Color(0.6, 0.6, 0.65))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+## Less air left and right, for buttons that stand side by side.
+func _slim(b: Button) -> void:
+	for how in ["normal", "hover", "pressed", "disabled"]:
+		var q: StyleBox = b.get_theme_stylebox(how)
+		q.content_margin_left = 4
+		q.content_margin_right = 4
+
+
+func _big(b: Button, h := 62.0, px := 24) -> Button:
+	b.custom_minimum_size = Vector2(0, h)
+	b.add_theme_font_size_override("font_size", px)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return b
 
 
 ## Shows a hint. On touch screens it also appears above the shot controls, worded for a finger.
 func _hint(t: String) -> void:
 	lbl_hint.text = t
 	if touch_hint:
-		touch_hint.text = _touch_words(t)
-		touch_hint.visible = settings.touch_mode and t != ""
+		touch_hint.text = _words(t)
 
 
 ## The words for whichever input this player uses.
@@ -3271,18 +3325,11 @@ func _aim_sign() -> float:
 
 func _sync_aim_btn() -> void:
 	if touch_aim_btn:
-		touch_aim_btn.text = "AIM: FINE" if settings.fine_drag else "AIM: POINT"
+		touch_aim_btn.text = "Aim: fine" if settings.fine_drag else "Aim: point"
 
 
 func _sync_touch_ui() -> void:
-	var t := settings.touch_mode
-	touch_box.visible = t
-	desktop_ctrl.visible = not t
-	log_title.visible = not t
-	log_label.visible = not t
-	lbl_hint.visible = not t
-	menu_btn.visible = true   # every player can reach the menu (and quit the run) with a click or tap
-	info_btn_ref.text = "Run info" if t else "Run info [Tab]"
+	_hint(lbl_hint.text)
 	_sync_aim_btn()
 
 
@@ -3305,210 +3352,50 @@ func _build_ui() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root)
-
-	# ---------------- left panel
-	var left := PanelContainer.new()
-	left_panel = left
-	left.position = Vector2(14, 14)
-	left.size = Vector2(330, 872)
-	left.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.075, 0.07, 0.075, 1.0), Color(0.55, 0.42, 0.22), 2, 14), 10, 10))
-	root.add_child(left)
-	var lv := VBoxContainer.new()
-	lv.add_theme_constant_override("separation", 5)
-	left.add_child(lv)
-	var round_row := HBoxContainer.new()
-	lv.add_child(round_row)
-	lbl_round = _label("Table 1 / 9", 16, Color(0.7, 0.75, 0.8))
-	lbl_round.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	round_row.add_child(lbl_round)
-	var info_btn := _button("Run info [Tab]", _show_run_info, Color(0.5, 0.7, 0.9))
-	info_btn.add_theme_font_size_override("font_size", 12)
-	info_btn.custom_minimum_size = Vector2(0, 26)
-	info_btn.focus_mode = Control.FOCUS_NONE
-	round_row.add_child(info_btn)
-	info_btn_ref = info_btn
-	menu_btn = _button("Menu", func(): _key(KEY_ESCAPE), Color(0.6, 0.75, 0.9))
-	menu_btn.add_theme_font_size_override("font_size", 12)
-	menu_btn.custom_minimum_size = Vector2(0, 26)
-	menu_btn.focus_mode = Control.FOCUS_NONE
-	menu_btn.visible = false
-	round_row.add_child(menu_btn)
-
-	var labbox := PanelContainer.new()
-	labbox.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.1, 0.17, 0.2), Color(0.45, 0.82, 0.88), 2, 8), 10, 11))
-	lv.add_child(labbox)
-	var labv := VBoxContainer.new()
-	labv.add_theme_constant_override("separation", 6)
-	labbox.add_child(labv)
-	labv.add_child(_label("TABLE DIFFERENCE", 15, Color(0.65, 0.95, 1.0), F_SEMI))
-	lbl_lab = _label("Standard Felt", 22, Color(0.85, 1.0, 0.92), F_SEMI)
-	labv.add_child(lbl_lab)
-	lbl_rule = _term_text("", 16, Color(0.94, 0.97, 1.0), 290.0)
-	labv.add_child(lbl_rule)
-	labv.add_child(_label("SIDE BET", 15, Color(1.0, 0.85, 0.4), F_SEMI))
-	lbl_bounty = _term_text("", 15, Color(1.0, 0.91, 0.65), 290.0)
-	labv.add_child(lbl_bounty)
-	bet_row = HBoxContainer.new()
-	bet_row.add_theme_constant_override("separation", 6)
-	labv.add_child(bet_row)
-	lbl_discovery = _label("", 14, Color(0.55, 0.95, 1.0), F_SEMI)
-	lbl_discovery.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_discovery.custom_minimum_size = Vector2(290, 0)
-	labv.add_child(lbl_discovery)
-	lbl_boss = _label("", 13, Color(1.0, 0.45, 0.4), F_REG)
-	lbl_boss.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_boss.custom_minimum_size = Vector2(290, 0)
-	labv.add_child(lbl_boss)
-
-	var tbox := PanelContainer.new()
-	tbox.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.12, 0.1, 0.08), Color(0.5, 0.38, 0.2), 1, 8), 10, 9))
-	lv.add_child(tbox)
-	var tv := VBoxContainer.new()
-	tbox.add_child(tv)
-	var th := HBoxContainer.new()
-	tv.add_child(th)
-	th.add_child(_label("TARGET", 14, Color(0.8, 0.7, 0.55)))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	th.add_child(sp)
-	score_values_button = _button("1× VALUES", _toggle_ball_values, Color(0.6, 0.85, 1.0))
-	score_values_button.name = "ball_values_button"
-	score_values_button.add_theme_font_size_override("font_size", 12)
-	score_values_button.custom_minimum_size = Vector2(88, 26)
-	score_values_button.tooltip_text = "Show what each ball would score if sunk alone in an ordinary 1× pocket now."
-	th.add_child(score_values_button)
-	lbl_target = _label("150", 22, Color(1.0, 0.85, 0.45), F_NUM)
-	th.add_child(lbl_target)
-	lbl_score = _label("0", 38, Color.WHITE, F_NUM)
-	lbl_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tv.add_child(lbl_score)
-	score_bar = ProgressBar.new()
-	score_bar.show_percentage = false
-	score_bar.custom_minimum_size = Vector2(0, 12)
-	var hollow := StyleBoxFlat.new()
-	hollow.bg_color = Color("d8caa8")
-	score_bar.add_theme_stylebox_override("background", hollow)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("e9b23b")
-	score_bar.add_theme_stylebox_override("fill", fill)
-	tv.add_child(score_bar)
-
-	lbl_chain = _meter(lv, "CHAIN", Color(0.2, 0.75, 0.6))
-	lbl_heat = _meter(lv, "HEAT", Color(1.0, 0.5, 0.15))
-	lbl_line = _label("Sink balls, stack Heat, avoid the 8.", 14, Color(0.85, 0.85, 0.85))
-	lbl_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_line.custom_minimum_size = Vector2(290, 32)
-	lv.add_child(lbl_line)
-
-	var detail_scroll := ScrollContainer.new()
-	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	detail_scroll.custom_minimum_size = Vector2(0, 110)
-	lv.add_child(detail_scroll)
-	var details := VBoxContainer.new()
-	details.add_theme_constant_override("separation", 6)
-	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_scroll.add_child(details)
-	var stats := GridContainer.new()
-	stats.columns = 2
-	stats.add_theme_constant_override("h_separation", 10)
-	details.add_child(stats)
-	var chalk_title := _label("CHALK", 13, Color(0.6, 0.7, 0.85))
-	_make_term(chalk_title, "chalk")
-	stats.add_child(chalk_title)
-	chalk_pips = ChalkPips.new()
-	chalk_pips.tooltip_text = CHALK_TIP
-	stats.add_child(chalk_pips)
-	stats.add_child(_label("MONEY", 13, Color(0.6, 0.7, 0.85)))
-	lbl_money = _label("$4", 22, Color(1.0, 0.85, 0.3), F_NUM)
-	stats.add_child(lbl_money)
-	var gear_title := _label("HUSTLER'S KIT", 13, Color(0.6, 0.7, 0.85))
-	stats.add_child(gear_title)
-	item_bar = HFlowContainer.new()   # wraps onto a second row when the kit is full
-	item_bar.add_theme_constant_override("h_separation", 5)
-	item_bar.add_theme_constant_override("v_separation", 5)
-	item_bar.custom_minimum_size = Vector2(220, 0)
-	stats.add_child(item_bar)
-	flags_label = _label("", 13, Color(0.5, 0.8, 1.0))
-	flags_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	flags_label.custom_minimum_size = Vector2(290, 0)
-	details.add_child(flags_label)
-	tray = BallTray.new()
-	tray.font = F_NUM
-	details.add_child(tray)
-	log_title = _label("RECENT SHOTS", 12, Color(0.5, 0.5, 0.55))
-	details.add_child(log_title)
-	log_label = _label("", 13, Color(0.8, 0.82, 0.85), F_REG)
-	log_label.custom_minimum_size = Vector2(290, 52)
-	details.add_child(log_label)
-
-	var ctrl := HBoxContainer.new()
-	desktop_ctrl = ctrl
-	ctrl.alignment = BoxContainer.ALIGNMENT_CENTER
-	ctrl.add_theme_constant_override("separation", 14)
-	lv.add_child(ctrl)
-	spin_w = SpinWidget.new()
-	spin_w.font = F_SEMI
-	spin_w.custom_minimum_size = Vector2(96, 96)
-	spin_w.changed.connect(_on_spin)
-	ctrl.add_child(spin_w)
-	power_w = PowerMeter.new()
-	power_w.font = F_SEMI
-	power_w.custom_minimum_size = Vector2(40, 96)
-	ctrl.add_child(power_w)
-	var pbox := VBoxContainer.new()
-	pbox.add_theme_constant_override("separation", 6)
-	pbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	ctrl.add_child(pbox)
-	for d in [1, -1]:
-		var pb := _button("▲" if d > 0 else "▼", func():
-			if state == S.AIM or state == S.HOLD:
-				_bump_power(d), Color(0.5, 0.85, 0.55))
-		pb.custom_minimum_size = Vector2(44, 44)
-		pb.focus_mode = Control.FOCUS_NONE
-		pb.tooltip_text = "Power %s 5%% (%s arrow)" % ["up" if d > 0 else "down", "Up" if d > 0 else "Down"]
-		pbox.add_child(pb)
-		if d > 0:
-			power_up_btn = pb
-	_build_touch_controls(lv)
-
-	var filler := Control.new()
-	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lv.add_child(filler)
-	lbl_hint = _label("", 13, Color(0.7, 0.72, 0.75), F_REG)
-	lbl_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_hint.custom_minimum_size = Vector2(290, 34)
-	lv.add_child(lbl_hint)
-
-	# ---------------- bottom bar: perks
+	_build_top()
+	_build_left()
+	# ---------------- right: the shot
+	var right := PanelContainer.new()
+	right_panel = right
+	right.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.1, 0.1, 0.1), Color(0.5, 0.7, 0.9), 2, 8), 10, 8))
+	root.add_child(right)
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 6)
+	right.add_child(rv)
+	_build_touch_controls(rv)
+	# ---------------- below: the Elements
 	var bottom := HBoxContainer.new()
 	bottom_bar = bottom
-	bottom.position = Vector2(360, 712)
-	bottom.size = Vector2(1226, 174)
-	bottom.add_theme_constant_override("separation", 14)
 	root.add_child(bottom)
-	var fpanel := PanelContainer.new()
-	fpanel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fpanel.add_theme_stylebox_override("panel", _style(Color(0.075, 0.07, 0.075, 1.0), Color(0.35, 0.3, 0.25), 1, 12))
-	bottom.add_child(fpanel)
-	var fv := VBoxContainer.new()
-	fpanel.add_child(fv)
-	fv.add_child(_label("ELEMENTS  (switch any off with ON / OFF)", 12, Color(0.6, 0.6, 0.6)))
 	perk_row = BoxContainer.new()
+	perk_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	perk_row.add_theme_constant_override("separation", 8)
-	fv.add_child(perk_row)
+	bottom.add_child(perk_row)
+	# ---------------- a strip on the lower rail that says what to do, or how the last ball paid
+	ribbon = PanelContainer.new()
+	ribbon.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.1, 0.1, 0.1), Color(0.9, 0.7, 0.3), 2, 8), 18, 5))
+	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ribbon.visible = false
+	root.add_child(ribbon)
+	lbl_line = _label("", 21, Color(0.9, 0.9, 0.9))
+	lbl_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ribbon.add_child(lbl_line)
+	touch_hint = _label("", 21, Color(0.9, 0.9, 0.9))
+	touch_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ribbon.add_child(touch_hint)
+	lbl_hint = _label("", 13)      # the words as they are for a mouse. touch_hint shows them
+	lbl_hint.visible = false
+	root.add_child(lbl_hint)
 	# ---------------- banner + overlay
-	banner = _label("", 34, Color.WHITE, F_SEMI)
-	var bsb := _style(Color(0.02, 0.02, 0.03), Color(1.0, 0.8, 0.3), 2, 12)
+	banner = _label("", 38, Color.WHITE, F_SEMI)
+	var bsb := _style(Color(0.02, 0.02, 0.03), Color(1.0, 0.8, 0.3), 3, 12)
 	bsb.content_margin_top = 10
 	bsb.content_margin_bottom = 10
 	banner.add_theme_stylebox_override("normal", bsb)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	banner.position = Vector2(545, 636)   # over the bottom rail, clear of the balls
-	banner.size = Vector2(850, 70)
-	banner.pivot_offset = Vector2(425, 35)
+	banner.size = Vector2(850, 76)
+	banner.pivot_offset = Vector2(425, 38)
 	banner.visible = false
 	root.add_child(banner)
 	score_eq = ScoreEq.new()
@@ -3534,31 +3421,170 @@ func _build_ui() -> void:
 	root.add_child(overlay)
 
 
-## A named readout on the side panel: label on the left, value on the right.
-func _meter(parent: Control, title: String, accent: Color) -> Label:
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", PocketPaper.pad(_style(accent.darkened(0.78), accent, 1, 8), 10, 6))
-	parent.add_child(box)
+## Across the top: where you are, the score against the target, and what you have left.
+func _build_top() -> void:
+	var top := HBoxContainer.new()
+	hud = top
+	top.add_theme_constant_override("separation", 8)
+	root.add_child(top)
+	menu_btn = _button("Menu", func(): _key(KEY_ESCAPE), Color(0.6, 0.75, 0.9))
+	menu_btn.custom_minimum_size = Vector2(112, 0)
+	menu_btn.focus_mode = Control.FOCUS_NONE
+	menu_btn.add_theme_font_size_override("font_size", 24)
+	top.add_child(menu_btn)
+	var where := PanelContainer.new()
+	where.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.1, 0.17, 0.2), Color(0.45, 0.82, 0.88), 2, 8), 12, 4))
+	where.custom_minimum_size = Vector2(280, 0)
+	top.add_child(where)
+	var wv := VBoxContainer.new()
+	wv.alignment = BoxContainer.ALIGNMENT_CENTER
+	wv.add_theme_constant_override("separation", -2)
+	where.add_child(wv)
+	lbl_round = _label("Table 1 of 9", 18, Color(0.7, 0.75, 0.8))
+	wv.add_child(lbl_round)
+	lbl_lab = _label("The Local", 26, Color(0.85, 1.0, 0.92), F_SEMI)
+	lbl_lab.clip_text = true
+	lbl_lab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	wv.add_child(lbl_lab)
+	var tbox := PanelContainer.new()
+	tbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tbox.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.12, 0.1, 0.08), Color(0.9, 0.7, 0.2), 2, 8), 16, 4))
+	top.add_child(tbox)
+	var tv := VBoxContainer.new()
+	tv.alignment = BoxContainer.ALIGNMENT_CENTER
+	tv.add_theme_constant_override("separation", 0)
+	tbox.add_child(tv)
+	var th := HBoxContainer.new()
+	th.add_theme_constant_override("separation", 10)
+	tv.add_child(th)
+	lbl_score = _label("0", 44, Color.WHITE, F_NUM)
+	th.add_child(lbl_score)
+	lbl_target = _label("of 50", 26, Color(1.0, 0.85, 0.45), F_NUM)
+	lbl_target.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	th.add_child(lbl_target)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	th.add_child(sp)
+	lbl_status = _label("", 20, Color(0.6, 0.6, 0.65), F_SEMI)
+	lbl_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	th.add_child(lbl_status)
+	score_bar = ProgressBar.new()
+	score_bar.show_percentage = false
+	score_bar.custom_minimum_size = Vector2(0, 18)
+	var hollow := StyleBoxFlat.new()
+	hollow.bg_color = Color("d8caa8")
+	score_bar.add_theme_stylebox_override("background", hollow)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("e9b23b")
+	score_bar.add_theme_stylebox_override("fill", fill)
+	tv.add_child(score_bar)
+	lbl_chain = _meter(top, "CHAIN", Color(0.2, 0.75, 0.6), 124)
+	lbl_heat = _meter(top, "HEAT", Color(1.0, 0.5, 0.15), 148)
+	var cbox := PanelContainer.new()
+	cbox.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.1, 0.1, 0.1), Color(0.3, 0.55, 0.95), 2, 8), 12, 4))
+	cbox.custom_minimum_size = Vector2(216, 0)
+	top.add_child(cbox)
+	chalk_pips = ChalkPips.new()
+	chalk_pips.font = F_NUM
+	chalk_pips.words = F_SEMI
+	cbox.add_child(chalk_pips)
+	_make_term(cbox, "chalk")
+	lbl_money = _meter(top, "MONEY", Color(0.95, 0.75, 0.2), 116)
+
+
+## On the left: what this table does, the goals, the Catalysts and the balls.
+func _build_left() -> void:
+	var left := PanelContainer.new()
+	left_panel = left
+	left.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.1, 0.17, 0.2), Color(0.45, 0.82, 0.88), 2, 8), 12, 8))
+	root.add_child(left)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 6)
+	left.add_child(lv)
+	lv.add_child(_head("THIS TABLE"))
+	lbl_rule = _term_text("", 19, Color(0.94, 0.97, 1.0), 200.0)
+	lv.add_child(lbl_rule)
+	lbl_boss = _label("", 13)
+	lbl_boss.visible = false
+	lv.add_child(lbl_boss)
+	lv.add_child(_head("BONUS GOAL"))
+	lbl_discovery = _label("", 18, Color(0.55, 0.95, 1.0), F_SEMI)
+	lbl_discovery.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lv.add_child(lbl_discovery)
+	bet_button = _button("Side bet", _show_bet, Color(1.0, 0.85, 0.35))
+	bet_button.custom_minimum_size = Vector2(0, 54)
+	bet_button.focus_mode = Control.FOCUS_NONE
+	bet_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bet_button.add_theme_font_size_override("font_size", 18)
+	_slim(bet_button)
+	lv.add_child(bet_button)
+	lbl_bounty = _term_text("", 17, Color(1.0, 0.91, 0.65), 200.0)
+	lv.add_child(lbl_bounty)
+	lv.add_child(_head("CATALYSTS"))
+	item_bar = HFlowContainer.new()
+	item_bar.add_theme_constant_override("h_separation", 6)
+	item_bar.add_theme_constant_override("v_separation", 6)
+	lv.add_child(item_bar)
+	flags_label = _label("", 16, Color(0.5, 0.8, 1.0))
+	flags_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lv.add_child(flags_label)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lv.add_child(gap)
+	tray = BallTray.new()
+	tray.font = F_NUM
+	lv.add_child(tray)
+	log_title = _label("", 12)
+	log_title.visible = false
+	lv.add_child(log_title)
+	log_label = _label("", 13)
+	log_label.visible = false
+	lv.add_child(log_label)
 	var row := HBoxContainer.new()
-	box.add_child(row)
+	row.add_theme_constant_override("separation", 6)
+	lv.add_child(row)
+	score_values_button = _button("Values", _toggle_ball_values, Color(0.6, 0.85, 1.0))
+	score_values_button.name = "ball_values_button"
+	score_values_button.tooltip_text = "Show what each ball would score if sunk alone in an ordinary 1× pocket now."
+	info_btn_ref = _button("Run info", _show_run_info, Color(0.5, 0.7, 0.9))
+	for b in [score_values_button, info_btn_ref]:
+		b.focus_mode = Control.FOCUS_NONE
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 52)
+		b.add_theme_font_size_override("font_size", 18)
+		_slim(b)
+		row.add_child(b)
+
+
+## A named readout on the side panel: label on the left, value on the right.
+## A number with its name above it.
+func _meter(parent: Control, title: String, accent: Color, wide := 128.0) -> Label:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", PocketPaper.pad(_style(accent.darkened(0.78), accent, 2, 8), 10, 3))
+	box.custom_minimum_size = Vector2(wide, 0)
+	parent.add_child(box)
 	if title == "HEAT":
 		heat_fire = FireFx.new()   # flames behind the numbers, growing with Heat
 		box.add_child(heat_fire)
-	var t := _label(title, 14, accent.lightened(0.25))
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(t)
+		heat_fire.sides = Vector2(0.02, 0.02)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", -6)
+	box.add_child(v)
+	var t := _label(title, 17, accent.lightened(0.25))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var n := _label("1", 36, Color.WHITE, F_NUM)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(n)
 	if title == "HEAT":
 		heat_title = t
-		heat_fire.sides = Vector2(0.5, 0.26)   # between the word and the number, so both stay readable
-		t.add_theme_constant_override("outline_size", 5)
-		t.add_theme_color_override("font_outline_color", PocketPaper.CREAM)
+	for l in [t, n]:
+		l.add_theme_constant_override("outline_size", 7)
+		l.add_theme_color_override("font_outline_color", PocketPaper.CREAM)
 	_make_term(box, title.to_lower())
-	var v := _label("1", 24, Color.WHITE, F_NUM)
-	if title == "HEAT":
-		v.add_theme_constant_override("outline_size", 6)
-		v.add_theme_color_override("font_outline_color", PocketPaper.CREAM)
-	row.add_child(v)
-	return v
+	return n
 
 
 func _flash_banner(text: String, c: Color, t: float) -> void:
@@ -3582,12 +3608,12 @@ func _fmt(v: float) -> String:
 
 
 func _set_meters(chain: float, heat: int) -> void:
-	lbl_chain.text = _fmt(chain)
-	lbl_heat.text = "%d  (×%s)" % [heat, _fmt(Scorer.heat_mult(heat))]
+	lbl_chain.text = "×" + ("%.2f" % chain).trim_suffix("0").trim_suffix(".0").trim_suffix("0").trim_suffix(".")
+	lbl_heat.text = "×%s" % _fmt(Scorer.heat_mult(heat))
 	var lvl := FireFx.level_for(heat)
 	if heat_fire:
 		heat_fire.level = lvl
-		heat_title.text = "HEAT" if lvl == 0 else "HEAT · " + FireFx.NAMES[lvl].to_upper()
+		heat_title.text = "HEAT %d" % heat if lvl == 0 else FireFx.NAMES[lvl].to_upper() + " %d" % heat
 	view.heat_level = lvl
 
 
@@ -3609,14 +3635,15 @@ func _refresh_hud() -> void:
 	if run.endless:
 		lbl_round.text = "Endless table %d" % (run.table_index + 1)
 	else:
-		lbl_round.text = "%sTable %d / %d%s" % ["Daily · " if run.daily_key != "" else ("Handicap %d · " % run.handicap if run.handicap > 0 else ""), run.table_index + 1, total, ""]
+		lbl_round.text = "%sTable %d of %d" % ["Daily: " if run.daily_key != "" else "", run.table_index + 1, total]
 	lbl_lab.text = Catalog.BOSSES[t.id].name
 	lbl_rule.text = Glossary.link(Catalog.BOSSES[t.id].desc)
 	_refresh_discovery()
 	lbl_rule.visible = true
 	view.forecast_authoritative = t.id == "elements"
 	lbl_boss.visible = false
-	lbl_target.text = str(run.target())
+	lbl_target.text = "of %d" % run.target()
+	lbl_status.text = "" if run.daily_key != "" else Catalog.level_of(run.handicap).name
 	_refresh_bet()
 	chalk_pips.set_count(run.chalk, maxi(run.chalk, run.start_chalk()))
 	if state != S.ROLL and state != S.TALLY:
@@ -3656,13 +3683,20 @@ func _rebuild_cards() -> void:
 	for c in perk_row.get_children():
 		perk_row.remove_child(c)   # at once, so the old cards stop holding the row open
 		c.queue_free()
+	var n := maxi(6, run.perk_slots())
+	var w := (float(fit.perks_size.x) - 8.0 * (n - 1)) / n
 	for i in run.perk_slots():
 		if i < run.perks.size():
 			perk_row.add_child(_perk_card(run.perks[i], i))
 		else:
 			var empty := PanelContainer.new()
-			empty.custom_minimum_size = fit.card
+			empty.custom_minimum_size = Vector2(w, fit.perks_size.y)
 			empty.add_theme_stylebox_override("panel", _style(Color(0, 0, 0, 0.2), Color(1, 1, 1, 0.08), 1, 10))
+			var l := _label("Element\nslot", 18, Color(0.55, 0.5, 0.6))
+			l.add_theme_color_override("font_color", Color(1, 0.96, 0.88, 0.55))
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			empty.add_child(l)
 			perk_row.add_child(empty)
 
 
@@ -3677,43 +3711,56 @@ func _card_shell(accent: Color, w: float, h: float) -> Array:
 	return [p, v]
 
 
+## An Element in play: its tile, and below it whether it works right now. A tap opens it.
 func _perk_card(id: String, slot: int) -> Control:
 	var f: Dictionary = Catalog.PERKS[id]
 	var accent := Catalog.rarity_color(int(f.r))
-	var card: Vector2 = fit.card
-	var sh := _card_shell(accent, card.x, card.y)
-	var p: PanelContainer = sh[0]
-	var v: VBoxContainer = sh[1]
-	var hb := HBoxContainer.new()
-	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(hb)
-	hb.add_child(ThumbArt.new().setup("perk", id, 34))
-	var name_l := _label(f.name, 14, Color.WHITE)
-	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_l.custom_minimum_size = Vector2(card.x - (106.0 if state != S.SHOP else 66.0), 0)
-	hb.add_child(name_l)
-	if state != S.SHOP:
-		# Any Element can be switched off and back on, between shots. Handy for
-		# saving a once-per-table card for a better shot.
-		var on := not run.perks_off.has(id)
-		var tb := _button("ON" if on else "OFF", func(): _toggle_perk(id), Color(0.45, 0.9, 0.6) if on else Color(0.6, 0.6, 0.65))
-		tb.add_theme_font_size_override("font_size", 11)
-		tb.custom_minimum_size = Vector2(36, 22)
-		tb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		tb.tooltip_text = "Switch this Element off for now. It does nothing while off; switch it back on whenever you like." if on else "Switch this Element back on."
-		tb.disabled = state == S.ROLL or state == S.TALLY
-		hb.add_child(tb)
-		if not on:
-			p.modulate = Color(1, 1, 1, 0.45)
-	var d := _term_text(Glossary.link(f.desc), 13 if settings.touch_mode else 12, Color(0.78, 0.8, 0.82), card.x - 24.0)
-	# What it does is always on the card, in the shop too (the border colour shows rarity).
-	v.add_child(d)
-	var now := _perk_now(id)
-	if now != "":
-		v.add_child(_label("Now: " + now, 12, Color(0.4, 0.9, 0.5)))
+	var n := maxi(6, run.perk_slots())
+	var w := (float(fit.perks_size.x) - 8.0 * (n - 1)) / n
+	var p := PanelContainer.new()
+	p.custom_minimum_size = Vector2(w, fit.perks_size.y)
+	p.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.13, 0.12, 0.13), accent, 2, 10), 2, 2))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(v)
+	var k := (w - 4.0) / TileArt.SIZE.x
+	var hold := Control.new()
+	hold.custom_minimum_size = TileArt.SIZE * k
+	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tile := TileArt.new().setup("perk", id)
+	tile.scale = Vector2.ONE * k
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hold.add_child(tile)
+	v.add_child(hold)
+	var on := not run.perks_off.has(id)
+	var line := ""
+	var col := Color(0.6, 0.6, 0.65)
+	if state == S.SHOP:
+		line = "Tap to sell"
+	elif not on:
+		line = "Switched off"
+	elif run.perk_spent(id):
+		line = "Used this table"
+		col = Color(0.95, 0.75, 0.4)
+	else:
+		line = _perk_now(id)
+		col = Color(0.4, 0.9, 0.5)
+		if line == "":
+			line = "On"
+	var foot := _label(line, 16, col)
+	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	foot.clip_text = true
+	foot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	foot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	foot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	v.add_child(foot)
+	if not on:
+		p.modulate = Color(1, 1, 1, 0.45)
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	p.set_meta("perk_id", id)
-	# Resting on a Perk rings the balls it works on with light.
+	p.set_meta("accent", accent)
+	# Resting on an Element rings the balls it works on with light.
 	p.mouse_entered.connect(func():
 		hover_perk = id
 		view.spotlight = run.lithium_balls() if id == "lowball" else TileArt.balls_for("perk", id))
@@ -3724,14 +3771,75 @@ func _perk_card(id: String, slot: int) -> Control:
 	p.tree_exiting.connect(func():
 		if view != null and view.spotlight == TileArt.balls_for("perk", id):
 			view.spotlight = [])
-	if run.perk_spent(id):
-		v.add_child(_label("Used this table", 12, Color(0.95, 0.75, 0.4)))
-	p.set_meta("accent", accent)
-	if state == S.SHOP:
-		var b := _button(("Really sell? $%d" if sell_armed == id else "Sell $%d") % run.sell_value(id), func(): _sell_click(id), Color(1.0, 0.75, 0.3) if sell_armed == id else Color(0.9, 0.4, 0.3))
-		b.add_theme_font_size_override("font_size", 13)
-		v.add_child(b)
+	p.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and (overlay.get_child_count() == 0 or state == S.SHOP):
+			_show_perk(id))
 	return p
+
+
+## One Element up close: what it does, with a button to switch it off or sell it.
+func _show_perk(id: String) -> void:
+	if not run.perks.has(id) or not (state in [S.AIM, S.PLACE, S.SHOP]):
+		return
+	sfx.play("ui", 0.8)
+	_close_perk()
+	var shade := ColorRect.new()
+	shade.name = "perk_sheet"
+	shade.color = Color(0.17, 0.13, 0.25, 0.6)
+	shade.size = fit.view
+	shade.z_index = 20
+	shade.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: _close_perk.call_deferred())
+	overlay.add_child(shade)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	var f: Dictionary = Catalog.PERKS[id]
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.1, 0.1, 0.1), Catalog.rarity_color(int(f.r)), 3, 8), 24, 20))
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	shade.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	var hold := CenterContainer.new()
+	var pic := Control.new()
+	pic.custom_minimum_size = TileArt.SIZE * 2.2
+	var tile := TileArt.new().setup("perk", id)
+	tile.scale = Vector2.ONE * 2.2
+	pic.add_child(tile)
+	hold.add_child(pic)
+	v.add_child(hold)
+	v.add_child(_term_text(Glossary.link(f.desc), 24, Color.WHITE, 520))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	v.add_child(row)
+	var on := not run.perks_off.has(id)
+	var b: Button
+	if state == S.SHOP:
+		b = _button("Sell for $%d" % run.sell_value(id), func():
+			_close_perk()
+			sell_armed = id
+			_sell_click(id), Color(0.9, 0.4, 0.3))
+	else:
+		b = _button("Switch off" if on else "Switch on", func():
+			_close_perk()
+			_toggle_perk(id), Color(0.6, 0.6, 0.65) if on else Color(0.45, 0.9, 0.6))
+	b.name = "perk_action"
+	var c := _button("Close", _close_perk, Color(0.5, 0.7, 0.9))
+	for q in [b, c]:
+		q.custom_minimum_size = Vector2(0, 62)
+		q.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		q.add_theme_font_size_override("font_size", 23)
+		row.add_child(q)
+	p.reset_size()
+	p.position = ((fit.view - p.get_combined_minimum_size()) * 0.5).round()
+
+
+func _close_perk() -> void:
+	var was := overlay.get_node_or_null("perk_sheet")
+	if was:
+		overlay.remove_child(was)
+		was.queue_free()
+	if overlay.get_child_count() == 0 or state == S.SHOP:
+		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 ## Is this Element's condition met right now? Its card glows while it is.
@@ -3978,7 +4086,7 @@ func _fix_wrap_widths(n: Node, width: float) -> void:
 
 func _hud_visible(on: bool) -> void:
 	var a := 1.0 if on else 0.0
-	for c in [left_panel, bottom_bar]:
+	for c in [hud, left_panel, right_panel, bottom_bar]:
 		var tw := create_tween()
 		tw.tween_property(c, "modulate:a", a, 0.35)
 
@@ -3996,49 +4104,54 @@ func _show_title() -> void:
 	_hud_visible(false)
 	_clear_overlay()
 	# A static rack on the standard table behind the title.
+	run.use_research({})
 	run.start(randi())
 	_setup_table()
 	view.show_guide = false
 	_dim(0.35)
-	var v := _center_panel(560, 560)
+	var v := _center_panel(1120, 640)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 34)
+	v.add_child(cols)
+	var a := VBoxContainer.new()
+	a.custom_minimum_size = Vector2(500, 0)
+	a.add_theme_constant_override("separation", 14)
+	cols.add_child(a)
 	var logo := LogoArt.new()
 	logo.font = F_PIXB
-	logo.custom_minimum_size = Vector2(0, 150)
-	v.add_child(logo)
-	var s := _label("A pool roguelite. Sink balls, stack multipliers, beat the target.", 17, Color(0.8, 0.85, 0.9), F_REG)
-	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	logo.custom_minimum_size = Vector2(500, 150)
+	a.add_child(logo)
+	var s := _label("Pool where every table breaks the rules. Sink balls, stack up multipliers and clear 9 tables.", 23, Color(0.8, 0.85, 0.9), F_REG)
 	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(s)
+	s.custom_minimum_size = Vector2(490, 0)
+	a.add_child(s)
 	var sp := Control.new()
-	sp.custom_minimum_size = Vector2(0, 20)
-	v.add_child(sp)
-	if RunState.has_save():
-		var c := _button("Continue run", _continue_run, Color(0.4, 0.9, 0.6))
-		c.custom_minimum_size = Vector2(0, 54)
-		c.add_theme_font_size_override("font_size", 24)
-		v.add_child(c)
-	var b := _button("New Run", _show_cue_select)
-	b.custom_minimum_size = Vector2(0, 54)
-	b.add_theme_font_size_override("font_size", 24)
-	v.add_child(b)
-	var key := Records.today_key()
-	var day_best := records.daily_best(key)
-	var day_txt := "Daily Challenge" if day_best.is_empty() else "Daily Challenge  (best today: %d tables, %d)" % [int(day_best.tables), int(day_best.score)]
-	v.add_child(_button(day_txt, _start_daily, Color(0.5, 0.8, 1.0)))
-	_menu_row(v, "How to Play", _show_help, "Settings", func(): _show_settings(_show_title))
-	_menu_row(v, "Collection", func(): screens.show_collection(), "Records", func(): screens.show_records())
-	_menu_row(v, "Credits", _show_credits, "Arcade" if app else "Quit", _leave)
-	var prog := _label("Unlocks: " + meta.progress() + "  ·  %d / %d Elements" % [Catalog.PERKS.size() - meta.locked_perks().size(), Catalog.PERKS.size()], 14, Color(0.6, 0.85, 1.0), F_REG)
-	prog.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(prog)
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	a.add_child(sp)
 	var best := _load_best()
+	var facts := ["%d of %d Elements found" % [Catalog.PERKS.size() - meta.locked_perks().size(), Catalog.PERKS.size()], "%d of %d milestones" % [meta.earned.size(), Meta.MILESTONES.size()], "%d of %d Research levels" % [research.done(), Research.levels()]]
 	if best.tables > 0 or best.shot > 0:
-		var bl := _label("Best run: %d tables cleared  ·  best shot %d  ·  best Heat %d" % [best.tables, best.shot, best.heat], 15, Color(1.0, 0.85, 0.45), F_REG)
-		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(bl)
-	var foot := _label("Real pool physics · exact guideline · %d Elements · %d boards + endless" % [Catalog.PERKS.size(), Catalog.BOSSES.size()], 13, Color(0.55, 0.55, 0.6), F_REG)
-	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(foot)
+		facts.append("Best run: %d tables. Best shot: %d" % [best.tables, best.shot])
+	var fl := _label("\n".join(facts), 20, Color(0.6, 0.85, 1.0), F_SEMI)
+	fl.name = "facts"
+	a.add_child(fl)
+	var b := VBoxContainer.new()
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_constant_override("separation", 12)
+	cols.add_child(b)
+	if RunState.has_save():
+		b.add_child(_big(_button("Keep going", _continue_run, Color(0.4, 0.9, 0.6)), 92, 36))
+		b.add_child(_big(_button("New run", _show_cue_select), 66, 27))
+	else:
+		b.add_child(_big(_button("Play", _show_cue_select, Color(0.4, 0.9, 0.6)), 110, 42))
+	var rb := _big(_button("Research: %d Note%s to spend" % [research.notes, "" if research.notes == 1 else "s"] if research.notes > 0 else "Research", _show_research, Color(0.7, 0.4, 0.95)), 66, 25)
+	rb.name = "research_button"
+	b.add_child(rb)
+	var day_best := records.daily_best(Records.today_key())
+	b.add_child(_big(_button("Table of the day" if day_best.is_empty() else "Table of the day (best: %d tables)" % int(day_best.tables), _start_daily, Color(0.5, 0.8, 1.0)), 60, 23))
+	_menu_row(b, "How to play", _show_help, "Settings", func(): _show_settings(_show_title))
+	_menu_row(b, "Collection", func(): screens.show_collection(), "Records", func(): screens.show_records())
+	_menu_row(b, "Credits", _show_credits, "Arcade" if app else "Quit", _leave)
 	front = true
 
 
@@ -4140,134 +4253,138 @@ func _hide_card_tip() -> void:
 func _show_cue_select() -> void:
 	_clear_overlay()
 	_dim(0.6)
-	var v := _center_panel(1100, 480)
-	var cue_panel := v.get_parent() as PanelContainer
-	cue_panel.custom_minimum_size.y = 850
-	cue_panel.size.y = 850
-	v.add_child(_label("CHOOSE YOUR CUE", 30, Color(0.98, 0.8, 0.4), F_PIXB))
-	var seed_row := HBoxContainer.new()
-	seed_row.add_theme_constant_override("separation", 10)
-	v.add_child(seed_row)
-	seed_row.add_child(_label("Seed (optional):", 15, Color(0.8, 0.82, 0.85), F_REG))
+	var v := _center_panel(1400, 850)
+	var page := v.get_parent() as PanelContainer
+	page.custom_minimum_size.y = 850
+	page.size.y = 850
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var title := _label("NEW RUN", 38, Color(0.98, 0.8, 0.4), F_PIXB)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(_label("Seed:", 18, Color(0.6, 0.6, 0.65), F_REG))
 	seed_input = LineEdit.new()
-	seed_input.placeholder_text = "leave blank for a random run"
-	seed_input.custom_minimum_size = Vector2(300, 34)
+	seed_input.placeholder_text = "any"
+	seed_input.custom_minimum_size = Vector2(190, 42)
+	seed_input.add_theme_font_size_override("font_size", 18)
 	seed_input.name = "seed_input"
-	seed_row.add_child(seed_input)
-	chosen_handicap = mini(chosen_handicap, meta.handicap_cap())
-	var st: Dictionary = Catalog.HANDICAPS[chosen_handicap]
-	var handicap_row := HBoxContainer.new()
-	handicap_row.add_theme_constant_override("separation", 10)
-	v.add_child(handicap_row)
-	handicap_row.add_child(_label("HANDICAP", 17, Color(1.0, 0.8, 0.45), F_PIXB))
-	var down := _button("<", func(): _change_handicap(-1))
-	down.name = "handicap_down"
-	down.disabled = chosen_handicap == 0
-	handicap_row.add_child(down)
-	var handicap_text := "Level %d: %s - %s" % [chosen_handicap, st.name, st.desc]
-	if meta.handicap_cap() == 0:
-		handicap_text += " Win a run to unlock the next level."
-	var info := _label(handicap_text, 15, Color(1.0, 0.7, 0.45), F_SEMI)
+	head.add_child(seed_input)
+	# ---------------- how hard
+	chosen_handicap = clampi(settings.level, -1, meta.handicap_cap())
+	var levels := HBoxContainer.new()
+	levels.add_theme_constant_override("separation", 8)
+	v.add_child(levels)
+	for h in range(-1, Catalog.HANDICAPS.size()):
+		var open := h <= meta.handicap_cap()
+		var b := _big(_button(Catalog.level_of(h).name if open else "Locked", func(): _change_handicap(h - chosen_handicap), Color(0.4, 0.9, 0.6) if h == chosen_handicap else Color(0.6, 0.75, 0.9)), 56, 20)
+		b.name = "level_%d" % (h + 1)
+		b.disabled = not open
+		_slim(b)
+		levels.add_child(b)
+	var words: String = Catalog.level_of(chosen_handicap).name + ": " + Catalog.level_of(chosen_handicap).desc
+	if chosen_handicap > 1:
+		words += " And everything from the levels before it."
+	elif meta.handicap_cap() == 0:
+		words += " Win a run on Classic to open the next level."
+	var info := _label(words, 21, Color(1.0, 0.7, 0.45), F_SEMI)
 	info.name = "handicap_info"
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	handicap_row.add_child(info)
-	var up := _button(">", func(): _change_handicap(1))
-	up.name = "handicap_up"
-	up.disabled = chosen_handicap >= meta.handicap_cap()
-	handicap_row.add_child(up)
-	var cue_scroll := ScrollContainer.new()
-	cue_scroll.name = "cue_scroll"
-	cue_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	cue_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(cue_scroll)
-	var cue_body := VBoxContainer.new()
-	cue_body.add_theme_constant_override("separation", 12)
-	cue_scroll.add_child(cue_body)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	cue_body.add_child(row)
+	v.add_child(info)
+	# ---------------- which cue
+	if not meta.cue_unlocked(chosen_cue):
+		chosen_cue = "maple"
+	var grid := GridContainer.new()
+	grid.name = "cue_scroll"
+	grid.columns = 7
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	v.add_child(grid)
 	for id in Catalog.CUES:
 		var c: Dictionary = Catalog.CUES[id]
-		var sh := _card_shell(c.accent, 150, 200)
-		var p: PanelContainer = sh[0]
-		var cv: VBoxContainer = sh[1]
-		# The cue as drawn on its card tile: butt, wrap, shaft and tip in its own
-		# colours, with the object an object cue carries.
+		var open: bool = meta.cue_unlocked(id)
+		var b := _button("", func():
+			chosen_cue = id
+			var typed := seed_input.text
+			_show_cue_select()
+			seed_input.text = typed, Color(0.4, 0.9, 0.6) if id == chosen_cue else Color(0.9, 0.88, 0.95))
+		b.custom_minimum_size = Vector2(186, 246)
+		b.set_meta("cue", id)
+		grid.add_child(b)
+		var box := VBoxContainer.new()
+		box.set_anchors_preset(Control.PRESET_FULL_RECT)
+		box.offset_top = 8
+		box.offset_bottom = -12
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(box)
 		var stick := Control.new()
-		stick.custom_minimum_size = Vector2(0, 56)
+		stick.custom_minimum_size = Vector2(0, 112)
 		stick.clip_contents = true
 		stick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var pic := TileArt.CuePic.new(id)
-		pic.scale = Vector2.ONE * 0.74
-		pic.position = Vector2(-4, -22)
+		pic.position = Vector2(7, -6)
 		pic.size = TileArt.SIZE
 		stick.add_child(pic)
-		cv.add_child(stick)
-		var n := _label(c.name, 16, Color.WHITE)
-		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		n.custom_minimum_size = Vector2(126, 0)
-		cv.add_child(n)
-		var d := _label(c.desc, 12, Color(0.8, 0.82, 0.85), F_REG)
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d.custom_minimum_size = Vector2(126, 0)
-		d.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		cv.add_child(d)
-		# The cards this cue brings, as small pictures: rest the pointer on one to see the card.
-		var refs := _cue_cards(id)
-		if not refs.is_empty():
-			var rr := HBoxContainer.new()
-			rr.add_theme_constant_override("separation", 4)
-			for ref: Array in refs:
-				rr.add_child(_card_chip(ref[0], ref[1], int(ref[2]) if ref.size() > 2 else 0))
-			cv.add_child(rr)
-		var pick := _button("Choose", func():
-			chosen_cue = id
-			pending_seed = _parse_seed(seed_input.text)
-			_new_run(), c.accent)
-		if not meta.cue_unlocked(id):
-			pick.text = "Locked"
-			pick.disabled = true
-			p.modulate = Color(1, 1, 1, 0.55)
-			var lk := _label("Locked: " + meta.cue_hint(id), 13, Color(1.0, 0.8, 0.45), F_SEMI)
-			lk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			lk.custom_minimum_size = Vector2(126, 0)
-			cv.add_child(lk)
-		cv.add_child(pick)
-		if row.get_child_count() == 8:
-			row = HBoxContainer.new()
-			row.add_theme_constant_override("separation", 12)
-			cue_body.add_child(row)
-		row.add_child(p)
+		box.add_child(stick)
+		var n := _label(c.name if open else "Locked", 20, Color.WHITE, F_SEMI)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if id == chosen_cue:
+			n.add_theme_color_override("font_color", PocketPaper.CREAM)
+		box.add_child(n)
+		if not open:
+			stick.modulate = Color(0.2, 0.2, 0.25, 0.5)
+			var why := _label(meta.cue_hint(id), 17, Color(0.6, 0.6, 0.65), F_REG)
+			why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			why.custom_minimum_size = Vector2(176, 0)
+			box.add_child(why)
+			b.disabled = true
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	v.add_child(row)
+	var d := _label("%s: %s" % [Catalog.CUES[chosen_cue].name, Catalog.CUES[chosen_cue].desc], 22, Color.WHITE, F_REG)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(700, 62)
+	d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	d.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(d)
+	for ref: Array in _cue_cards(chosen_cue):
+		row.add_child(_card_chip(ref[0], ref[1], int(ref[2]) if ref.size() > 2 else 0))
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 14)
 	v.add_child(foot)
-	var back := _button("Back", _show_title)
-	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot.add_child(back)
-	var dev := CheckButton.new()
-	dev.text = "Developer mode (unlock everything)"
-	dev.name = "dev_toggle"
-	dev.button_pressed = settings.dev_mode
-	dev.add_theme_font_override("font", F_SEMI)
-	dev.add_theme_font_size_override("font_size", 15)
-	dev.toggled.connect(func(on: bool):
-		settings.dev_mode = on
-		_apply_settings()
-		_save_settings()
-		sfx.play("ui", 0.8)
-		_show_cue_select.call_deferred())
-	foot.add_child(dev)
+	foot.add_child(_big(_button("Back", _show_title, Color(0.6, 0.75, 0.9)), 84, 26))
+	if OS.has_feature("editor") or settings.dev_mode:
+		var dev := CheckButton.new()
+		dev.text = "Developer mode"
+		dev.name = "dev_toggle"
+		dev.button_pressed = settings.dev_mode
+		dev.add_theme_font_override("font", F_SEMI)
+		dev.toggled.connect(func(on: bool):
+			settings.dev_mode = on
+			_apply_settings()
+			_save_settings()
+			sfx.play("ui", 0.8)
+			_show_cue_select.call_deferred())
+		foot.add_child(dev)
+	var go := _big(_button("Start", func():
+		pending_seed = _parse_seed(seed_input.text)
+		_new_run(), Color(0.4, 0.9, 0.6)), 84, 36)
+	go.name = "start_run"
+	go.size_flags_stretch_ratio = 2.2
+	foot.add_child(go)
 
 
 func _change_handicap(delta: int) -> void:
 	var entered_seed := seed_input.text
-	chosen_handicap = clampi(chosen_handicap + delta, 0, meta.handicap_cap())
+	settings.level = clampi(chosen_handicap + delta, -1, meta.handicap_cap())
+	_save_settings()
 	_show_cue_select()
 	seed_input.text = entered_seed
 
 
 var meta := Meta.new()
 var records := Records.new()
+var research := Research.new()
 var screens: MetaScreens
 var pending_seed := -1
 var pending_daily := ""
@@ -4295,7 +4412,7 @@ func _menu_row(v: Control, a: String, fa: Callable, b: String, fb: Callable) -> 
 	v.add_child(row)
 	for pair in [[a, fa], [b, fb]]:
 		var btn := _button(pair[0], pair[1])
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_big(btn, 56, 22)
 		row.add_child(btn)
 
 
@@ -4323,7 +4440,9 @@ func _new_run() -> void:
 		pending_seed = Records.daily_seed(pending_daily)
 	elif not meta.cue_unlocked(chosen_cue):
 		chosen_cue = "maple"
-	var handicap_now := 0 if pending_daily != "" else mini(chosen_handicap, meta.handicap_cap())
+	var handicap_now := 0 if pending_daily != "" else clampi(settings.level, -1, meta.handicap_cap())
+	run.use_research({} if pending_daily != "" else research.have)   # the daily is the same for everyone
+	run.locked = [] if pending_daily != "" else meta.locked_perks()
 	run.start(pending_seed if pending_seed >= 0 else randi(), chosen_cue, handicap_now)
 	run.daily_key = pending_daily
 	# Dailies give everyone the full pool, so results are comparable.
@@ -4339,53 +4458,179 @@ func _new_run() -> void:
 	_animate_score(0, 0)
 	shown_score = 0
 	_set_meters(1.0, run.heat)
-	lbl_line.text = "Sink balls, stack Heat, avoid the 8."
+	lbl_line.text = ""
 	coaching = _load_best().tables == 0
 	coach_seen_pot = false
 	_enter_aim()
-	_flash_banner("%s  ·  TARGET %d" % [Catalog.BOSSES[run.current().id].name.to_upper(), run.target()], Color(1, 0.85, 0.4), 1.6)
+	_say_target()
+	if not run.starter_picks.is_empty():
+		_show_starter()
+
+
+func _say_target() -> void:
+	_flash_banner("%s: score %d" % [Catalog.BOSSES[run.current().id].name, run.target()], Color(1, 0.85, 0.4), 1.8)
+
+
+## Research: First Element. One of three, before the first shot.
+func _show_starter() -> void:
+	_clear_overlay()
+	_dim(0.6)
+	var v := _center_panel(1160, 520)
+	v.add_child(_label("PICK YOUR FIRST ELEMENT", 36, Color(0.98, 0.8, 0.4), F_PIXB))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	for id in run.starter_picks:
+		var f: Dictionary = Catalog.PERKS[id]
+		var p := PanelContainer.new()
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.1, 0.1, 0.1), Catalog.rarity_color(int(f.r)), 3, 8), 14, 14))
+		row.add_child(p)
+		var c := VBoxContainer.new()
+		c.add_theme_constant_override("separation", 10)
+		p.add_child(c)
+		c.add_child(_tile("perk", id, 1.9))
+		var d := _term_text(Glossary.link(f.desc), 21, Color.WHITE, 326)
+		d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		c.add_child(d)
+		c.add_child(_big(_button("Take it", func():
+			if run.pick_starter(id):
+				sfx.play("coin", 0.9)
+				_clear_overlay()
+				view.hot_mult = 3 if run.has_perk("heat") else 2
+				run.apply_physics(sim)
+				guide_dirty = true
+				forecast_dirty = true
+				_refresh_hud()
+				_save_progress(), Color(0.4, 0.9, 0.6))))
+
+
+## A card's tile at any size, in the middle of its row.
+func _tile(kind: String, id: String, k: float) -> Control:
+	var hold := CenterContainer.new()
+	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pic := Control.new()
+	pic.custom_minimum_size = TileArt.SIZE * k
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tile := TileArt.new().setup(kind, id)
+	tile.scale = Vector2.ONE * k
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.add_child(tile)
+	hold.add_child(pic)
+	return hold
+
+
+## ================================================================ Research
+## Four rows of upgrades that stay for every run.
+func _show_research() -> void:
+	_clear_overlay()
+	_dim(0.7)
+	var v := _center_panel(1500, 860)
+	v.add_theme_constant_override("separation", 8)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var t := _label("RESEARCH", 38, Color(0.98, 0.8, 0.4), F_PIXB)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	head.add_child(_label("%d Note%s" % [research.notes, "" if research.notes == 1 else "s"], 34, Color(0.7, 0.4, 0.95), F_NUM))
+	var say := _label("These stay for every run. Every table you clear brings Notes, and a win brings more.", 21, Color(0.8, 0.82, 0.85), F_REG)
+	v.add_child(say)
+	for g in Research.GROUPS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		v.add_child(row)
+		for id in Research.ALL:
+			if Research.ALL[id].group == g[0]: row.add_child(_research_card(id, g[2]))
+	v.add_child(_big(_button("Back", _show_title, Color(0.6, 0.75, 0.9)), 62, 24))
+
+
+func _research_card(id: String, col: Color) -> Control:
+	var q: Dictionary = Research.ALL[id]
+	var lv := research.level(id)
+	var open := Research.open_for(id, research.have)
+	var p := PanelContainer.new()
+	p.custom_minimum_size = Vector2(284, 158)
+	p.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.1, 0.1, 0.1), col, 4 if lv > 0 else 1, 8), 12, 8))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	p.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var n := _label(q.name, 21, col, F_SEMI)
+	n.add_theme_color_override("font_color", col.darkened(0.12))
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(n)
+	var dots := Control.new()
+	dots.custom_minimum_size = Vector2(22 * q.cost.size(), 24)
+	dots.draw.connect(func():
+		for i in q.cost.size():
+			dots.draw_circle(Vector2(11 + i * 22, 13), 8, col if i < lv else Color(0.2, 0.13, 0.08, 0.18), true, -1, true))
+	head.add_child(dots)
+	var d := _label(q.desc if open else "First: " + Research.ALL[q.needs].name, 17, Color.WHITE if open else Color(0.6, 0.6, 0.65), F_REG)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(256, 46)
+	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(d)
+	var row := HBoxContainer.new()
+	v.add_child(row)
+	var now := _label(Research.now_text(id, lv), 17, Color(0.4, 0.9, 0.5), F_SEMI)
+	now.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(now)
+	if not research.full(id) and open:
+		var b := _button("%d Note%s" % [research.price(id), "" if research.price(id) == 1 else "s"], func():
+			if research.buy(id):
+				sfx.play("clear", 0.6, 1.3)
+				_show_research(), col)
+		b.name = "buy_" + id
+		b.custom_minimum_size = Vector2(120, 46)
+		b.add_theme_font_size_override("font_size", 19)
+		b.disabled = not research.can_buy(id)
+		row.add_child(b)
+	elif not open:
+		p.modulate = Color(1, 1, 1, 0.6)
+	return p
 
 
 func _show_help() -> void:
 	_clear_overlay()
 	_dim(0.8)
-	var v := _center_panel(900, 700)
-	v.add_child(_label("HOW TO PLAY", 30, Color(0.98, 0.8, 0.4), F_PIXB))
-	var txt := """[b]Shoot:[/b] Aim with the mouse. Press on the table and drag BACK from the cue ball to set power, then release. (Or use the wheel/Up/Down for power and Space to shoot.) Left/Right fine-tune your aim, and Shift makes it finer.
-[b]Guideline:[/b] The white line shows the cue ball's path, and the ring is where it will touch the object ball. After contact the line takes the color of the ball you hit. A bold line ending in a [color=#9a6206]gold ring[/color] means that ball is going in, and the tag on the pocket shows what the sink is worth. Settings has a Prediction lines option that shows where every ball will land. The blue dashes show where the cue ball goes after contact, including spin.
-[b]Spin:[/b] Click the big cue ball (W/S/A/D). Hitting it high gives follow and low gives draw; the sides add english off the cushions.
-
-[b]Score:[/b] Each ball pays as it sinks: its [color=#9a6206]value[/color] (10 + twice its number) × [color=#2f7050]Chain[/color] × [color=#b8481f]Heat[/color]. Bouncing off cushions and other balls earns nothing by itself.
-[color=#2f7050]Chain[/color] starts at 1 each shot and rises by 0.5 for every ball you sink in that shot, so the last ball of a big shot pays the most.
-[color=#b8481f]Heat[/color] lasts all table. Every scoring shot adds 1, and each point of Heat adds ×0.5. A miss cuts your Heat in half.
-The [color=#b8481f]hot pocket[/color] scores ×2. The black 8 also scores ×2.
-
-[b]The 8-ball:[/b] Avoid it. If the 8 sinks while other balls are still on the table, you lose 15% of the table's target, unless an Element changes that. Once it is the only ball left on the table it is safe, and sinking it brings a fresh rack.
-
-[b]Pausing a shot:[/b] While the balls roll, press [b]P[/b] (or tap [b]Pause[/b] on a phone) and everything freezes. The prediction then shows exactly where every ball goes from that moment. While paused you can use mid-shot items from your bar: [b]Second Strike[/b] (aim with the mouse, set power with the wheel or Up/Down, click to hit), [b]Pop-up Wall[/b] (click where it starts, then where it ends), [b]Blink[/b] (click where the cue ball reappears), and more. Right-click or Esc cancels an item. Press [b]P[/b] again, Space, Enter or click the table to play on.
-[b]Planning a pause:[/b] Press [b]L[/b] (or [b]Plan a pause[/b]) to lock the prediction, move along the cue ball's line and click where the shot should stop by itself. Settings can also pause every shot the moment the cue ball first hits a ball.
-
-[b]Chalk:[/b] Chalk lasts the whole run. You start with 5. Every shot after the break costs 1 Chalk and a scratch costs 2. A cleared table gives exactly 1. The Pro Shop sells more Chalk, but each one costs more than the last ($2, $3, $4...). Run out and the run is over.
-
-[b]Between tables:[/b] Spend money in the Pro Shop on Elements (six slots; switch any off and on between shots) and Isotopes (upgrade one ball for the rest of the run; you choose which, and each ball holds one). Clearing a table pays $4, plus $1 for every 10% you score over the target (up to $10) and $1 for every shot under 10 you needed (up to $5).
-
-Every table is its own boss with its own rule, and some reward bounces or bumpers. Clear all 9 tables to win, then keep going in endless mode."""
-	var rt := RichTextLabel.new()
-	rt.bbcode_enabled = true
-	rt.text = txt
-	rt.custom_minimum_size = Vector2(860, 540)
-	rt.add_theme_font_override("normal_font", F_REG)
-	rt.add_theme_font_override("bold_font", F_SEMI)
-	rt.add_theme_font_size_override("normal_font_size", 16)
-	rt.add_theme_font_size_override("bold_font_size", 16)
-	v.add_child(rt)
-	v.add_child(_button("Back", func():
+	var v := _center_panel(1480, 840)
+	v.add_child(_label("HOW TO PLAY", 38, Color(0.98, 0.8, 0.4), F_PIXB))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	v.add_child(grid)
+	var aim := "Drag on the table to aim. Set the power, then hold the green button." if settings.touch_mode else "Move the mouse to aim. Press on the table, pull back and let go. Or set the power and hold the green button."
+	for q in [
+		["Shoot", aim + " The lines show exactly where every ball will go. A gold ring means it goes in.", Color(0.4, 0.9, 0.6)],
+		["Win a table", "Reach the score at the top before your Chalk runs out. Clear 9 tables to win the run.", Color(1.0, 0.8, 0.3)],
+		["Chalk is your shots", "Each shot costs 1 Chalk, and dropping the white ball costs 2. The break is free. Chalk stays with you from table to table.", Color(0.3, 0.55, 0.95)],
+		["Score", "A ball pays its value × Chain × Heat. Its value is 10 plus twice its number. The glowing pocket pays double.", Color(0.9, 0.5, 0.2)],
+		["Chain and Heat", "Chain grows with every ball in one shot. Heat grows when you sink 2 or more, and lasts the whole table. A miss halves it.", Color(1.0, 0.4, 0.2)],
+		["Leave the 8 for last", "Sink the black 8 too early and you lose part of your score. When it is the last ball, it is safe.", Color(0.5, 0.5, 0.55)],
+		["The Pro Shop", "Elements change the rules for the whole run. Isotopes change one ball. Catalysts are tools you can use once on every table.", Color(0.5, 0.8, 1.0)],
+		["Stop the shot", "Press STOP while the balls roll and everything freezes. Use a Catalyst, then press GO ON.", Color(0.3, 0.8, 0.7)],
+		["Research", "Cleared tables bring Notes, even when you lose. Spend them on upgrades that stay for every run.", Color(0.7, 0.4, 0.95)]]:
+		var p := PanelContainer.new()
+		p.custom_minimum_size = Vector2(474, 208)
+		p.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.1, 0.1, 0.1), q[2], 3, 8), 18, 12))
+		grid.add_child(p)
+		var c := VBoxContainer.new()
+		p.add_child(c)
+		var h := _label(q[0], 27, q[2], F_SEMI)
+		c.add_child(h)
+		var d := _label(q[1], 20, Color.WHITE, F_REG)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size = Vector2(434, 0)
+		c.add_child(d)
+	v.add_child(_big(_button("Back", func():
 		if state == S.TITLE:
 			_show_title()
 		elif paused:
 			_show_pause_again()
 		else:
-			_clear_overlay()))
+			_clear_overlay(), Color(0.6, 0.75, 0.9)), 62, 24))
 
 
 func _show_pause_again() -> void:
@@ -4461,72 +4706,48 @@ func _save_progress() -> void:
 func _refresh_shop() -> void:
 	_save_progress()
 	_clear_overlay()
-	var d := _dim(0.6)
-	d.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	var zone: Rect2 = fit.table_zone
-	d.position = zone.position
-	d.size = zone.size
-	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# The table's wide-screen offset has a Y component; applying it here pushed
-	# the shop footer off the bottom. Keep a fixed frame and scroll growing offers.
+	var left: Rect2 = fit.left
 	var panel := PanelContainer.new()
 	panel.name = "shop_panel"
-	panel.add_theme_stylebox_override("panel", _style(Color(0.08, 0.075, 0.08, 0.98), Color(0.85, 0.65, 0.3), 2, 16))
-	panel.position = Vector2(450 + fit.table_offset.x, 8)
-	panel.custom_minimum_size = Vector2(1080, 884)
+	panel.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.08, 0.075, 0.08, 0.98), Color(0.85, 0.65, 0.3), 2, 16), 16, 8))
+	panel.position = Vector2(left.position.x, 104)
+	panel.custom_minimum_size = Vector2(fit.hud.size.x, 632)
 	panel.size = panel.custom_minimum_size
 	overlay.add_child(panel)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 6)
 	panel.add_child(v)
 	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 18)
 	v.add_child(head)
-	head.add_child(_label("PRO SHOP", 30, Color(0.98, 0.8, 0.4), F_PIXB))
-	var spc := Control.new()
-	spc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(spc)
-	head.add_child(_label("$%d" % run.money, 30, Color(1.0, 0.85, 0.3), F_NUM))
-	if not payout_rows.is_empty():
-		var parts: Array[String] = []
-		for r in payout_rows:
-			parts.append("%s +$%d" % [r[0], r[1]])
-		v.add_child(_label("Payout:  " + "   ·   ".join(parts), 15, Color(0.8, 0.85, 0.7), F_REG))
+	head.add_child(_label("PRO SHOP", 34, Color(0.98, 0.8, 0.4), F_PIXB))
+	var parts: Array[String] = []
+	for r in payout_rows:
+		parts.append("%s +$%d" % [r[0], r[1]] if int(r[1]) != 0 else str(r[0]))
+	var pay := _label(",  ".join(parts), 18, Color(0.3, 0.7, 0.4), F_SEMI)
+	pay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pay.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pay.clip_text = true
+	pay.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	head.add_child(pay)
 	var scroll := ScrollContainer.new()
 	scroll.name = "shop_scroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size.y = 80
 	v.add_child(scroll)
-	var body := VBoxContainer.new()
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 10)
-	scroll.add_child(body)
-	var nxt := run.table_index + 1
-	var np: Dictionary = run.plan[mini(nxt, run.plan.size() - 1)] if nxt < run.plan.size() else {}
-	if not np.is_empty():
-		var s := "Next: Table %d - %s - target %d" % [nxt + 1, Catalog.BOSSES[np.id].name, np.target]
-		s += "\n" + Catalog.BOSSES[np.id].desc
-		var next_l := _label(s, 15, Color(1.0, 0.7, 0.5), F_REG)
-		next_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		next_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		next_l.custom_minimum_size = Vector2(900, 0)   # wrap at the panel's width, not word by word
-		var next_row := HBoxContainer.new()
-		next_row.add_theme_constant_override("separation", 12)
-		next_row.add_child(ThumbArt.new().setup("table", np.id, 46))   # the next board, seen from above
-		next_row.add_child(next_l)
-		body.add_child(next_row)
 	var row := GridContainer.new()
 	row.columns = 5
-	row.add_theme_constant_override("h_separation", 12)
-	row.add_theme_constant_override("v_separation", 10)
-	body.add_child(row)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 8)
+	scroll.add_child(row)
 	for i in run.shop.size():
 		row.add_child(_offer_card(i))
 	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 12)
+	bar.add_theme_constant_override("separation", 10)
 	v.add_child(bar)
-	var rr := _button("Reroll Elements ($%d)" % run.reroll_cost, func():
+	var rr := _big(_button("New Elements: %s" % ("free" if run.reroll_cost == 0 else "$%d" % run.reroll_cost), func():
 		if run.reroll():
 			sfx.play("coin", 0.6, 0.9)
 			shop_anim = true
@@ -4534,38 +4755,76 @@ func _refresh_shop() -> void:
 			shop_anim = false
 			_refresh_hud()
 		else:
-			sfx.play("bad", 0.4))
+			sfx.play("bad", 0.4)), 62, 21)
+	rr.name = "reroll_button"
 	rr.disabled = run.money < run.reroll_cost
 	bar.add_child(rr)
-	var ck := _button("Buy Chalk ($%d)" % run.chalk_price(), func():
+	var ck := _big(_button("+1 Chalk: $%d" % run.chalk_price(), func():
 		if run.buy_chalk():
 			sfx.play("coin", 0.8, 1.15)
-			_flash_banner("+1 CHALK  ·  NEXT ONE $%d" % run.chalk_price(), Color(0.5, 0.78, 1.0), 1.0)
 			_refresh_shop()
 			_refresh_hud()
 		else:
-			sfx.play("bad", 0.4), Color(0.5, 0.78, 1.0))
+			sfx.play("bad", 0.4), Color(0.5, 0.78, 1.0)), 62, 21)
 	ck.disabled = run.money < run.chalk_price() or run.chalk >= RunState.MAX_CHALK
-	ck.tooltip_text = "One more shot for the run. Every Chalk you buy costs $%d more than the last." % RunState.CHALK_PRICE_STEP
 	bar.add_child(ck)
-	var rm := _button("Remove a ball ($%d)" % run.removal_cost(), _show_remove_picker, Color(1.0, 0.55, 0.55))
+	var rm := _big(_button("Remove a ball: $%d" % run.removal_cost(), _show_remove_picker, Color(1.0, 0.55, 0.55)), 62, 21)
 	rm.disabled = run.money < run.removal_cost() or run.ball_set.size() <= 2
 	bar.add_child(rm)
-	_shop_intro_tip(body)
-	var spc2 := Control.new()
-	spc2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(spc2)
-	var go := _button("Next table  >", _next_table, Color(0.4, 0.9, 0.6))
+	var go := _big(_button("Next table", _show_next, Color(0.4, 0.9, 0.6)), 62, 28)
 	go.name = "next_table_button"
-	go.custom_minimum_size = Vector2(220, 50)
-	go.add_theme_font_size_override("font_size", 22)
 	bar.add_child(go)
-	var tip := "Tip: you can sell an Element from the bar below for half its price."
-	if _load_best().tables == 0:
-		tip = "New here? Elements stay with you for the whole run. Hover a grayed price if you can't afford it yet."
-	v.add_child(_label(tip, 13, Color(0.55, 0.55, 0.6), F_REG))
 
 
+## Which table comes next: two to choose from, each with its own rule and prize.
+func _show_next() -> void:
+	if run.endless or run.chosen_next() or run.table_index + 1 >= run.plan.size():
+		var only: Array = [] if run.endless else run.next_choices()
+		if only.is_empty():
+			_next_table()
+			return
+	_clear_overlay()
+	_dim(0.6)
+	var all: Array = run.next_choices()
+	var v := _center_panel(1180 if all.size() > 1 else 640, 640)
+	v.add_child(_label("PICK THE NEXT TABLE" if all.size() > 1 else "NEXT TABLE", 36, Color(0.98, 0.8, 0.4), F_PIXB))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	v.add_child(row)
+	for i in all.size():
+		var q: Dictionary = all[i]
+		var b: Dictionary = Catalog.BOSSES[q.id]
+		var p := PanelContainer.new()
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.1, 0.1, 0.1), Color(0.45, 0.82, 0.88) if i == 0 else Color(1.0, 0.7, 0.3), 3, 8), 20, 14))
+		row.add_child(p)
+		var c := VBoxContainer.new()
+		c.add_theme_constant_override("separation", 10)
+		p.add_child(c)
+		var mid := CenterContainer.new()
+		mid.add_child(ThumbArt.new().setup("table", q.id, 150))
+		c.add_child(mid)
+		c.add_child(_label(b.name, 30, Color.WHITE, F_SEMI))
+		var d := _term_text(Glossary.link(b.desc), 20, Color.WHITE, 490)
+		d.custom_minimum_size.y = 128
+		d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		c.add_child(d)
+		var was := run.table_index
+		run.table_index += 1
+		c.add_child(_label("Score %d" % run.target(), 25, Color(1.0, 0.8, 0.3), F_SEMI))
+		run.table_index = was
+		if q.has("prize"):
+			c.add_child(_label("Prize: " + RunState.PRIZES[q.prize], 25, Color(0.3, 0.7, 0.4), F_SEMI))
+		var go := _big(_button("Play this one" if all.size() > 1 else "Play", func():
+			run.choose_next(i)
+			_next_table(), Color(0.4, 0.9, 0.6)), 72, 28)
+		go.name = "choose_%d" % i
+		c.add_child(go)
+	v.add_child(_big(_button("Back to the shop", func():
+		_refresh_shop(), Color(0.6, 0.75, 0.9)), 54, 21))
+
+
+## One thing for sale: what it is, its name, what it does and its price.
 func _offer_card(i: int) -> Control:
 	var item: Dictionary = run.shop[i]
 	var accent := Color(0.6, 0.6, 0.6)
@@ -4578,21 +4837,21 @@ func _offer_card(i: int) -> Control:
 			accent = Catalog.rarity_color(int(f.r))
 			title = f.name
 			desc = f.desc
-			kind = "%s · %s" % [Catalog.rarity_name(f.r), Catalog.family_name(item.id)]
+			kind = "Element, " + Catalog.rarity_name(f.r).to_lower()
 		"imbue":
 			var iso: Dictionary = Catalog.IMBUES[item.id]
-			accent = Catalog.ISOTOPE_FRAME_COLOR
+			accent = Color(0.75, 0.45, 0.95)
+			title = iso.name
+			desc = iso.desc
 			if item.has("ball"):
 				title = "%s %d-ball" % [iso.name, item.ball]
 				desc = "Worth %d. %s" % [Catalog.ball_points(int(item.ball)), iso.desc]
-				kind = "New ball · Isotope" if item.get("adds", false) else "Isotope ball"
+				kind = "New ball" if item.get("adds", false) else "Isotope"
 			else:
-				title = "%s Isotope" % iso.name
-				desc = iso.desc
-				kind = "Isotope · choose a ball"
+				kind = "Isotope, for a ball you pick"
 		"ball":
 			var bt: Dictionary = Catalog.BALL_TYPES[item.id]
-			accent = Catalog.EXOTIC_FRAME_COLOR
+			accent = Color(0.95, 0.5, 0.2)
 			title = "%s ball" % bt.name
 			desc = bt.desc
 			kind = "New ball"
@@ -4600,57 +4859,59 @@ func _offer_card(i: int) -> Control:
 			var itd: Dictionary = Catalog.ITEMS[item.id]
 			title = itd.name
 			desc = itd.desc
-			kind = "Catalyst · %s" % Catalog.WHEN_NAMES[itd.when]
+			kind = "Catalyst, 1 use a table"
 			accent = Catalog.CATALYST_COLOR
-	var sh := _card_shell(accent, 196, 214)
-	var p: PanelContainer = sh[0]
-	var v: VBoxContainer = sh[1]
-	if item.type == "imbue" or item.type == "ball":
-		p.mouse_filter = Control.MOUSE_FILTER_STOP
-		p.mouse_default_cursor_shape = Control.CURSOR_HELP
-		var offer_kind: String = item.type
-		var offer_id: String = item.id
-		var offer_ball: int = int(item.get("ball", 0))
-		p.mouse_entered.connect(func(): _show_card_tip(offer_kind, offer_id, offer_ball, p))
-		p.mouse_exited.connect(_hide_card_tip)
-		p.tree_exiting.connect(_hide_card_tip)
-		p.gui_input.connect(func(e: InputEvent):
-			if e is InputEventScreenTouch and e.pressed:
-				_show_card_tip(offer_kind, offer_id, offer_ball, p))
-	if item.type in ["perk", "item"] and TileArt.has_tile(item.type, item.id):
-		# Card art: a periodic-table tile carries the symbol, name, headline effect and kind.
-		var tile := TileArt.new().setup(item.type, item.id, int(item.get("ball", 0)))
-		tile.tooltip_text = "%s\n%s" % [title, kind]
-		v.add_child(tile)
+	var w := (float(fit.hud.size.x) - 32.0 - 4 * 8.0 - 8.0) / 5.0
+	var p := PanelContainer.new()
+	p.custom_minimum_size = Vector2(w, 246)
+	p.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.13, 0.12, 0.13), accent, 3, 10), 10, 7))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(v)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(head)
+	var pic := CenterContainer.new()
+	pic.custom_minimum_size = Vector2(66, 66)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(pic)
+	if item.type == "imbue" and item.has("ball"):
+		var small := Control.new()
+		small.custom_minimum_size = Vector2(64, 64)
+		small.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ball := _ball_icon(int(item.ball), iso_color(item.id))
+		ball.size = Vector2(90, 90)
+		ball.scale = Vector2.ONE * 0.72
+		small.add_child(ball)
+		pic.add_child(small)
+	elif item.type == "item":
+		var dark := PanelContainer.new()
+		dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dark.add_theme_stylebox_override("panel", PocketPaper.pad(PocketPaper.dark(accent, 2), 5, 5))
+		dark.add_child(IconArt.new().setup(item.id, F_SEMI, 50))
+		pic.add_child(dark)
 	else:
-		if item.type == "imbue":
-			if item.has("ball"):
-				v.add_child(_ball_icon(int(item.ball), iso_color(item.id)))
-			else:
-				var isotope_picture := CenterContainer.new()
-				isotope_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				isotope_picture.add_child(ThumbArt.new().setup("imbue", item.id, 92.0))
-				v.add_child(isotope_picture)
-		else:
-			var ic := CenterContainer.new()
-			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			ic.add_child(ThumbArt.new().setup("ball", item.id, 92.0) if item.type == "ball" else IconArt.new().setup(item.id, F_SEMI, 40))
-			v.add_child(ic)
-		var t := _label(title, 18, Color.WHITE)
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t.custom_minimum_size = Vector2(172, 0)
-		v.add_child(t)
-		var kind_l := _label(kind, 12, accent)
-		kind_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		kind_l.custom_minimum_size = Vector2(172, 0)
-		v.add_child(kind_l)
-		if item.type == "imbue":
-			_make_term(kind_l, "imbue")   # the Imbue rules live in this tooltip, not on every card
-	var d := _term_text(Glossary.link(desc), 13, Color(0.8, 0.82, 0.85), 172.0)
+		pic.add_child(ThumbArt.new().setup(item.type, item.id, 62.0))
+	var names := VBoxContainer.new()
+	names.add_theme_constant_override("separation", -2)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(names)
+	var t := _label(title, 21 if title.length() < 19 else 19, Color.WHITE)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(w - 100, 0)
+	names.add_child(t)
+	var kind_l := _label(kind, 15, accent)
+	names.add_child(kind_l)
+	if item.type == "imbue":
+		_make_term(kind_l, "imbue")
+	var d := _term_text(Glossary.link(desc), 17 if desc.length() < 100 else 15, Color(0.8, 0.82, 0.85), w - 24)
 	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(d)
 	var price: int = run.special_cost(i) if run.adds_ball(i) else int(item.cost)
-	var b := _button("SOLD" if item.sold else "Buy $%d" % price, func():
+	var b := _big(_button("Sold" if item.sold else "Buy: $%d" % price, func():
 		if item.type == "imbue" and not item.has("ball"):
 			_show_imbue_picker(i)
 			return
@@ -4666,7 +4927,7 @@ func _offer_card(i: int) -> Control:
 			_refresh_hud()
 		else:
 			sfx.play("bad", 0.4)
-			_flash_banner(err.to_upper(), Color(1, 0.5, 0.4), 1.0))
+			_flash_banner(err, Color(1, 0.5, 0.4), 1.4)), 50, 21)
 	b.disabled = item.sold or run.money < price
 	v.add_child(b)
 	if item.sold:
@@ -4675,8 +4936,8 @@ func _offer_card(i: int) -> Control:
 		# Cards deal in one after another.
 		p.modulate.a = 0.0
 		var tw := create_tween()
-		tw.tween_interval(i * 0.07)
-		tw.tween_property(p, "modulate:a", 1.0, 0.18)
+		tw.tween_interval(i * 0.05)
+		tw.tween_property(p, "modulate:a", 1.0, 0.15)
 		sfx.play("ui", 0.3, 1.0 + i * 0.12)
 	return p
 
@@ -4696,7 +4957,7 @@ func _continue_run() -> void:
 	run.rng.state = rng_state
 	spin_w.set_spin(0, 0)
 	_set_meters(1.0, run.heat)
-	lbl_line.text = "Sink balls, stack Heat, avoid the 8."
+	lbl_line.text = ""
 	if run.phase == "shop":
 		payout_rows = run.shop_payout
 		state = S.SHOP
@@ -4714,7 +4975,9 @@ func _continue_run() -> void:
 		_begin_place(false)
 	else:
 		_enter_aim()
-	_flash_banner("TABLE %d  ·  %d / %d" % [run.table_index + 1, run.score, run.target()], Color(1, 0.85, 0.4), 1.6)
+	_flash_banner("Table %d: %d of %d" % [run.table_index + 1, run.score, run.target()], Color(1, 0.85, 0.4), 1.6)
+	if not run.starter_picks.is_empty():
+		_show_starter()
 
 
 func _restore_snapshot(snap: Dictionary) -> void:
@@ -4810,17 +5073,18 @@ func _bottom_pad() -> float:
 
 
 ## Applies the Classic or Wide arrangement. Runs often, and only acts on a change.
+## Fits everything to the window. Runs often, and only acts on a change.
 func _apply_screen_layout() -> void:
 	var win := get_window()
 	var win_size := debug_window if debug_window != Vector2i.ZERO else win.size
 	var hole := _hole_inset()
 	var pad := _bottom_pad()
-	var key := "%s|%s|%.1f|%.1f" % [settings.screen_layout, win_size, hole, pad]
+	var key := "%s|%.1f|%.1f" % [win_size, hole, pad]
 	if key == fit_key:
 		return
 	fit_key = key
 	var was_x: float = fit.frame_x
-	fit = ScreenFit.solve(Vector2(win_size), settings.screen_layout == 1, hole, pad)
+	fit = ScreenFit.solve(Vector2(win_size), hole, pad)
 	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if fit.wide else Window.CONTENT_SCALE_ASPECT_KEEP
 	# The canvas grows taller by the bottom margin; the game stays in its top 900 units.
 	win.content_scale_size = Vector2i(int(ScreenFit.FRAME.x), int(ScreenFit.FRAME.y + pad))
@@ -4830,17 +5094,15 @@ func _apply_screen_layout() -> void:
 	view.base_position = origin
 	view.home_position = origin
 	view.position = origin
-	banner.position = Vector2(545, 636) + fit.table_offset
+	banner.position = Vector2(fit.view.x * 0.5 - 425, 600)
 	# Anything already on screen (like the Settings page itself) stays centred.
 	for c in overlay.get_children():
 		if c is PanelContainer:
 			c.position.x += fit.frame_x - was_x
-	var text_w: float = fit.panel_size.x - 40.0
-	for l in [lbl_rule, lbl_bounty, lbl_boss, lbl_line, flags_label, log_label, lbl_hint]:
+	var text_w: float = fit.left.size.x - 28.0
+	for l in [lbl_rule, lbl_bounty, lbl_discovery, flags_label]:
 		l.custom_minimum_size.x = text_w
-	tray.custom_minimum_size.x = fit.panel_size.x - 34.0
-	(left_panel.get_child(0) as VBoxContainer).add_theme_constant_override("separation", 3 if fit.wide else 5)
-	perk_row.vertical = fit.perks_vertical
+	tray.custom_minimum_size.x = text_w
 	_rebuild_cards()
 	_size_hud()
 	if not get_tree().process_frame.is_connected(_size_hud):
@@ -4848,17 +5110,20 @@ func _apply_screen_layout() -> void:
 
 
 func _size_hud() -> void:
-	left_panel.position = fit.panel_pos
-	left_panel.size = fit.panel_size
+	for q in [[hud, fit.hud], [left_panel, fit.left], [right_panel, fit.right]]:
+		q[0].position = q[1].position
+		q[0].size = q[1].size
 	bottom_bar.position = fit.perks_pos
 	bottom_bar.size = fit.perks_size
 	_shrink_panel_to_fit()
 
 
 ## A long table rule can make the side panel taller than the screen; scale it to stay on.
+## A long table rule can make the left side taller than the screen. First its letters get a little smaller, then the whole side.
 func _shrink_panel_to_fit() -> void:
+	var limit: float = fit.left.size.y
+	lbl_rule.add_theme_font_size_override("normal_font_size", 19 if lbl_rule.text.length() < 190 else 17)
 	var wanted := left_panel.get_combined_minimum_size().y
-	var limit: float = fit.panel_size.y
 	left_panel.scale = Vector2.ONE * minf(1.0, limit / maxf(wanted, 1.0))
 
 
@@ -4904,7 +5169,6 @@ func _show_settings(back: Callable) -> void:
 	_setting_toggle(grid, "Touch: invert fine aim (drag up turns the shot up)", "invert_aim")
 	_setting_toggle(grid, "Developer mode (unlock everything)", "dev_mode")
 	_setting_choice(grid, "Frame cap", "frame_cap", GameSettings.FRAME_CAPS.map(func(f): return "Unlimited" if f == 0 else "%d FPS" % f))
-	_setting_choice(grid, "Screen layout", "screen_layout", GameSettings.SCREEN_LAYOUTS)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	v.add_child(row)
@@ -5024,7 +5288,7 @@ func _confirm_wipe(back: Callable) -> void:
 	_dim(0.8)
 	var v := _center_panel(520, 260, Color(0.9, 0.35, 0.3))
 	v.add_child(_label("ERASE ALL PROGRESS?", 26, Color(1, 0.45, 0.4), F_PIXB))
-	var t := _label("This deletes your saved run and personal bests. Settings are kept. It cannot be undone.", 16, Color(0.85, 0.85, 0.85), F_REG)
+	var t := _label("This deletes your run, records, unlocks and Research. Settings are kept. It cannot be undone.", 16, Color(0.85, 0.85, 0.85), F_REG)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(480, 0)
 	v.add_child(t)
@@ -5042,6 +5306,9 @@ func _confirm_wipe(back: Callable) -> void:
 			c.erase_section("best")
 		if c.has_section("meta"):
 			c.erase_section("meta")
+		if c.has_section("research"):
+			c.erase_section("research")
+		research = Research.new()
 		meta = Meta.new()
 		records.entries = []
 		records.save_file()
@@ -5064,33 +5331,59 @@ func _next_table() -> void:
 	shown_score = 0
 	_animate_score(0, run.score)
 	_set_meters(1.0, run.heat)
-	lbl_line.text = "Overflow carried %d points" % run.score if run.score > 0 else "Sink balls, stack Heat, avoid the 8."
+	lbl_line.text = "Overflow carried %d points" % run.score if run.score > 0 else ""
 	_enter_aim()
 	var t := run.current()
 	view.flash(Color(0.55, 0.08, 0.05))
 	sfx.play("bad", 0.7, 0.6)
 	view.add_shake(5.0)
-	_flash_banner(Catalog.BOSSES[t.id].name.to_upper(), Color(1, 0.7, 0.4), 1.8)
+	_say_target()
 
 
 func _show_game_over() -> void:
+	sfx.play_music("over")
 	RunState.clear_save()
 	_record_best()
 	records.record(run, false)
 	_clear_overlay()
 	_dim(0.7)
-	var v := _center_panel(560, 460, Color(0.9, 0.35, 0.3))
-	v.add_child(_label("EXPERIMENT FAILED", 36, Color(1, 0.45, 0.4), F_PIXB))
-	v.add_child(_label("Reached table %d. Score %d / %d" % [run.table_index + 1, run.score, run.target()], 18, Color(0.9, 0.9, 0.9), F_REG))
-	v.add_child(_label("Tables cleared: %d\nBalls sunk: %d\nBest shot: %d\nBest Heat: %d\nSeed: %d" % [run.tables_cleared, run.total_pots, run.best_shot, run.best_heat, run.seed_value], 17, Color(0.8, 0.82, 0.85), F_REG))
-	var b := _button("Choose Cue & Handicap", _show_cue_select)
-	b.custom_minimum_size = Vector2(0, 50)
-	v.add_child(b)
-	var again_seed := run.seed_value
-	v.add_child(_button("Same seed again", func():
-		pending_seed = again_seed
-		_new_run(), Color(0.5, 0.8, 1.0)))
-	v.add_child(_button("Title", _show_title))
+	var v := _center_panel(820, 560, Color(0.9, 0.35, 0.3))
+	v.add_child(_label("OUT OF CHALK", 42, Color(1, 0.45, 0.4), F_PIXB))
+	v.add_child(_label("You got to table %d of 9, with %d of %d points." % [run.table_index + 1, run.score, run.target()] if not run.endless else "You got to table %d." % (run.table_index + 1), 24, Color(0.9, 0.9, 0.9), F_REG))
+	_run_numbers(v)
+	_notes_line(v)
+	_after_run(v, "Try again")
+
+
+## Four big numbers about the run.
+func _run_numbers(v: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	v.add_child(row)
+	for q in [["Tables", run.tables_cleared], ["Balls", run.total_pots], ["Best shot", run.best_shot], ["Best Heat", run.best_heat]]:
+		var box := PanelContainer.new()
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_theme_stylebox_override("panel", PocketPaper.pad(_style(Color(0.1, 0.1, 0.1), Color(0.5, 0.7, 0.9), 1, 8), 8, 8))
+		row.add_child(box)
+		var c := VBoxContainer.new()
+		c.add_theme_constant_override("separation", -4)
+		box.add_child(c)
+		for l in [_label(str(q[1]), 40, Color.WHITE, F_NUM), _label(q[0], 18, Color(0.6, 0.6, 0.65))]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			c.add_child(l)
+
+
+func _notes_line(v: Control) -> void:
+	v.add_child(_label("This run brought %d Note%s for Research. You have %d." % [run.notes_won, "" if run.notes_won == 1 else "s", research.notes], 23, Color(0.7, 0.4, 0.95), F_SEMI))
+
+
+func _after_run(v: Control, again: String) -> void:
+	var res := _big(_button("Research: something new to buy" if research.any_to_buy() else "Research", _show_research, Color(0.7, 0.4, 0.95)), 66, 25)
+	v.add_child(res)
+	v.add_child(_big(_button(again, _show_cue_select, Color(0.4, 0.9, 0.6)), 84, 34))
+	_menu_row(v, "Same tables again", func():
+		pending_seed = run.seed_value
+		_new_run(), "Title", _show_title)
 
 
 func _show_victory(rows: Array, unlocked_handicap: int = -1) -> void:
@@ -5099,16 +5392,50 @@ func _show_victory(rows: Array, unlocked_handicap: int = -1) -> void:
 	records.record(run, true)
 	_clear_overlay()
 	_dim(0.6)
-	var v := _center_panel(620, 470, Color(1.0, 0.85, 0.35))
-	v.add_child(_label("ALL TRIALS CLEARED!", 36, Color(1.0, 0.85, 0.4), F_PIXB))
-	v.add_child(_label("You beat all 9 tables of Pocket Science.", 18, Color(0.9, 0.9, 0.9), F_REG))
+	for k in 5:
+		view.confetti()
+	var v := _center_panel(900, 640, Color(1.0, 0.85, 0.35))
+	var art := Control.new()
+	art.custom_minimum_size = Vector2(0, 130)
+	art.draw.connect(_draw_prize.bind(art))
+	v.add_child(art)
+	var t := _label("YOU WON!", 56, Color(1.0, 0.85, 0.4), F_PIXB)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var how := _label("All 9 tables cleared on %s. You are a true Pocket Scientist." % Catalog.level_of(run.handicap).name, 23, Color(0.9, 0.9, 0.9), F_REG)
+	how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(how)
 	if unlocked_handicap > 0:
-		v.add_child(_label("UNLOCKED: Handicap %d - %s" % [unlocked_handicap, Catalog.HANDICAPS[unlocked_handicap].name], 19, Color(0.5, 0.95, 0.65), F_SEMI))
-	v.add_child(_label("Balls sunk: %d\nBest shot: %d\nBest Heat: %d" % [run.total_pots, run.best_shot, run.best_heat], 17, Color(0.8, 0.82, 0.85), F_REG))
-	var b := _button("Keep going (Endless)", func(): _show_shop(rows), Color(0.4, 0.9, 0.6))
-	b.custom_minimum_size = Vector2(0, 50)
-	v.add_child(b)
-	v.add_child(_button("Choose Cue & Handicap", _show_cue_select))
+		v.add_child(_label("New level: %s. %s" % [Catalog.HANDICAPS[unlocked_handicap].name, Catalog.HANDICAPS[unlocked_handicap].desc], 23, Color(0.5, 0.95, 0.65), F_SEMI))
+	_run_numbers(v)
+	_notes_line(v)
+	v.add_child(_big(_button("Play on, for ever", func(): _show_shop(rows), Color(0.5, 0.8, 1.0)), 60, 24))
+	_after_run(v, "New run")
+
+
+## A gold cup with the 8 on it, between two racks of balls.
+func _draw_prize(a: Control) -> void:
+	var c := Vector2(a.size.x * 0.5, 62)
+	for i in 16:
+		var d := Vector2.from_angle(TAU * i / 16)
+		a.draw_colored_polygon(PackedVector2Array([c + d.rotated(-0.09) * 40, c + d * 190, c + d.rotated(0.09) * 40]), Color("e9b23b", 0.3))
+	for q in [[Vector2(1, 5), Color(0.13, 0.09, 0.12, 0.3)], [Vector2.ZERO, Color("e9b23b")]]:
+		var o: Vector2 = c + q[0]
+		a.draw_arc(o + Vector2(0, -22), 58, 0.25, PI - 0.25, 24, q[1], 9, true)
+		a.draw_colored_polygon(PackedVector2Array([o + Vector2(-46, -58), o + Vector2(46, -58), o + Vector2(36, 2), o + Vector2(14, 24), o + Vector2(-14, 24), o + Vector2(-36, 2)]), q[1])
+		a.draw_colored_polygon(PackedVector2Array([o + Vector2(-8, 20), o + Vector2(8, 20), o + Vector2(12, 46), o + Vector2(36, 62), o + Vector2(-36, 62), o + Vector2(-12, 46)]), q[1])
+	a.draw_circle(c + Vector2(0, -24), 24, PocketPaper.INK, true, -1, true)
+	a.draw_circle(c + Vector2(0, -24), 12, PocketPaper.CREAM, true, -1, true)
+	a.draw_string(F_NUM, c + Vector2(-12, -16), "8", HORIZONTAL_ALIGNMENT_CENTER, 24, 22, PocketPaper.INK)
+	for i in 14:
+		var n := i + 1 if i < 7 else i + 2
+		var o := c + Vector2((-118.0 - (i % 7) * 40) if i < 7 else (118.0 + (i % 7) * 40), 30 - absf(sin(i * 1.7)) * 26)
+		a.draw_circle(o + Vector2(1, 4), 17, Color(0.13, 0.09, 0.12, 0.3), true, -1, true)
+		a.draw_circle(o, 17, Catalog.ball_color(n) if n < 8 else PocketPaper.CREAM, true, -1, true)
+		if n > 8:
+			a.draw_colored_polygon(BallTray._band(o, 17, 0.55), Catalog.ball_color(n))
+		a.draw_circle(o, 8.5, PocketPaper.CREAM, true, -1, true)
+		a.draw_string(F_NUM, o + Vector2(-12, 5), str(n), HORIZONTAL_ALIGNMENT_CENTER, 24, 13, PocketPaper.INK)
 
 
 func iso_color(id: String) -> Color:
@@ -5212,27 +5539,27 @@ func _show_run_info() -> void:
 	c1.custom_minimum_size = Vector2(560, 0)
 	c1.add_theme_constant_override("separation", 6)
 	cols.add_child(c1)
-	c1.add_child(_label("ELEMENTS  (%d / %d)" % [run.perks.size(), run.perk_slots()], 16, Color(0.6, 0.8, 1.0)))
+	c1.add_child(_label("ELEMENTS  (%d / %d)" % [run.perks.size(), run.perk_slots()], 22, Color(0.6, 0.8, 1.0)))
 	if run.perks.is_empty():
-		c1.add_child(_label("None yet - buy them in the Pro Shop between tables.", 15, Color(0.6, 0.6, 0.65), F_REG))
+		c1.add_child(_label("None yet - buy them in the Pro Shop between tables.", 19, Color(0.6, 0.6, 0.65), F_REG))
 	for id in run.perks:
 		var fd: Dictionary = Catalog.PERKS[id]
-		c1.add_child(_term_text("%s  (%s)  -  %s" % [fd.name, Catalog.rarity_name(fd.r), Glossary.link(fd.desc)], 15, Catalog.element_color(int(fd.z)).lerp(Color.WHITE, 0.5), 560.0))
+		c1.add_child(_term_text("%s  (%s)  -  %s" % [fd.name, Catalog.rarity_name(fd.r), Glossary.link(fd.desc)], 19, Catalog.element_color(int(fd.z)).lerp(Color.WHITE, 0.5), 560.0))
 	if run.has_perk("catalyst") and not run.ball_bonus.is_empty():
 		var bits: Array = []
 		var ks := run.ball_bonus.keys()
 		ks.sort()
 		for k in ks:
 			bits.append("%d +%d" % [int(k), int(run.ball_bonus[k])])
-		c1.add_child(_label("Avalanche bonuses: " + ", ".join(bits) + ".", 14, Color(1.0, 0.6, 0.3), F_REG))
-	c1.add_child(_label("ISOTOPE BALLS", 16, Color(0.6, 0.8, 1.0)))
+		c1.add_child(_label("Avalanche bonuses: " + ", ".join(bits) + ".", 18, Color(1.0, 0.6, 0.3), F_REG))
+	c1.add_child(_label("ISOTOPE BALLS", 22, Color(0.6, 0.8, 1.0)))
 	if run.imbues.is_empty():
-		c1.add_child(_label("None.", 15, Color(0.6, 0.6, 0.65), F_REG))
+		c1.add_child(_label("None.", 19, Color(0.6, 0.6, 0.65), F_REG))
 	var balls := run.imbues.keys()
 	balls.sort()
 	for n in balls:
 		var iso: Dictionary = Catalog.IMBUES[run.imbues[n]]
-		var il := _label("%d-ball: %s - %s" % [n, iso.name, iso.desc], 15, iso.color, F_REG)
+		var il := _label("%d-ball: %s - %s" % [n, iso.name, iso.desc], 19, iso.color, F_REG)
 		il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # long Imbue rules wrap instead of widening the panel
 		il.custom_minimum_size = Vector2(c1.custom_minimum_size.x if c1.custom_minimum_size.x > 0.0 else 430.0, 0)
 		c1.add_child(il)
@@ -5242,16 +5569,16 @@ func _show_run_info() -> void:
 	c2.custom_minimum_size = Vector2(430, 0)
 	c2.add_theme_constant_override("separation", 6)
 	cols.add_child(c2)
-	c2.add_child(_label("THE TRIALS", 16, Color(0.6, 0.8, 1.0)))
+	c2.add_child(_label("TABLES", 22, Color(0.6, 0.8, 1.0)))
 	for i in run.plan.size():
 		var t: Dictionary = run.plan[i]
-		var mark := "> " if i == run.table_index else ("Done: " if i < run.table_index else "   ")
-		var txt := "%sTable %d  ·  %s  ·  target %d" % [mark, i + 1, Catalog.BOSSES[t.id].name, t.target]
+		var mark := "> " if i == run.table_index else ("Done  " if i < run.table_index else "   ")
+		var txt := "%sTable %d: %s, %d" % [mark, i + 1, Catalog.BOSSES[t.id].name, t.target]
 		var col := Color(1.0, 0.85, 0.45) if i == run.table_index else (Color(0.5, 0.75, 0.55) if i < run.table_index else Color(0.8, 0.82, 0.85))
-		c2.add_child(_label(txt, 15, col, F_REG))
+		c2.add_child(_label(txt, 19, col, F_REG))
 		if i != run.table_index and i != run.table_index + 1:
 			continue   # full rules for this table and the next; the rest by name, so the panel always fits
-		var bl := _label(Catalog.BOSSES[t.id].desc, 13, Color(1.0, 0.7, 0.5), F_REG)
+		var bl := _label(Catalog.BOSSES[t.id].desc, 17, Color(1.0, 0.7, 0.5), F_REG)
 		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bl.custom_minimum_size = Vector2(400, 0)
 		var indent := MarginContainer.new()
@@ -5259,35 +5586,34 @@ func _show_run_info() -> void:
 		indent.add_child(bl)
 		c2.add_child(indent)
 	if run.endless:
-		c2.add_child(_label("Endless: table %d (target %d)" % [run.table_index + 1, run.target()], 15, Color(1.0, 0.85, 0.45), F_REG))
+		c2.add_child(_label("Endless: table %d (target %d)" % [run.table_index + 1, run.target()], 19, Color(1.0, 0.85, 0.45), F_REG))
 
 	# Column 3: rules
 	var c3 := VBoxContainer.new()
 	c3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c3.add_theme_constant_override("separation", 6)
 	cols.add_child(c3)
-	c3.add_child(_label("SCORING", 16, Color(0.6, 0.8, 1.0)))
+	c3.add_child(_label("SCORING", 22, Color(0.6, 0.8, 1.0)))
 	var hot_x := 3 if run.has_perk("heat") else 2
 	var rules := [
-		"Each sink = value × Chain × Heat",
-		"Chain: starts at 1, +0.5 per ball sunk this shot",
-		"Heat: +1 per extra ball, ×0.5 each, halved by a miss",
-		"Bounces score nothing unless an Element, Isotope or table says so",
-		"Value: 10 + 2 × the ball's number (Exotic balls have their own)",
-		"Hot pocket ×%d, then Elements; the 8 costs 15%% of the target if it sinks early" % hot_x,
-		"Each shot after the break -1 Chalk; scratch or early 8 -2",
-		"Clear a table: +2 Chalk. Clear a rack: +1",
-		"Clearing pays $4, +$1 per 10% over target, +$1 per shot under 5",
+		"A ball pays its value × Chain × Heat",
+		"Value: 10 + 2 × its number",
+		"Chain: starts at 1, +0.5 for every ball in the shot",
+		"Heat: +1 for every extra ball, each worth ×0.5. A miss halves it",
+		"Hot pocket: ×%s" % _fmt(hot_x * (1.5 if run.lv("hotter") > 0 else 1.0)),
+		"The 8 too early: -%d%% of the target" % (5 if run.lv("soft8") > 0 else 15),
+		"A shot costs 1 Chalk, a scratch 2",
+		"A cleared table gives %d Chalk and $4, +$1 per 10%% over the target, +$1 per shot under 5" % run.table_refill(),
 	]
 	for r in rules:
-		var l := _label("•  " + r, 14, Color(0.82, 0.84, 0.87), F_REG)
+		var l := _label("•  " + r, 18, Color(0.82, 0.84, 0.87), F_REG)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(400, 0)
 		c3.add_child(l)
-	c3.add_child(_label("STATS", 16, Color(0.6, 0.8, 1.0)))
+	c3.add_child(_label("STATS", 22, Color(0.6, 0.8, 1.0)))
 	c3.add_child(_label("Tables cleared %d  ·  balls sunk %d
-Best shot %d  ·  best streak %d" % [run.tables_cleared, run.total_pots, run.best_shot, run.best_heat], 14, Color(0.82, 0.84, 0.87), F_REG))
-	var close := _button("Close  [Tab / Esc]", _close_run_info, Color(0.5, 0.7, 0.9))
+Best shot %d  ·  best streak %d" % [run.tables_cleared, run.total_pots, run.best_shot, run.best_heat], 18, Color(0.82, 0.84, 0.87), F_REG))
+	var close := _button("Close", _close_run_info, Color(0.5, 0.7, 0.9))
 	close.custom_minimum_size = Vector2(0, 46)
 	outer.add_child(close)
 
@@ -5315,7 +5641,7 @@ func _show_credits() -> void:
 	rt.add_theme_font_size_override("bold_font_size", 17)
 	rt.text = """[b]Pocket Science[/b]
 Game design and direction: Jordan Mitchell
-Part of Mitchellaneous Games
+Part of Siren City & Friends, by Mitchell Fam Games
 
 [b]Music[/b]
 Original Pocket Science score, composed for the project (see licenses/MUSIC-NOTE.md)

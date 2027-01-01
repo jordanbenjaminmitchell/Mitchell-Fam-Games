@@ -341,6 +341,10 @@
   "spitter": [
    "Vitriol Spitter",
    "It spits on your tower. Water stops it."
+  ],
+  "eclipse": [
+   "The Eclipse",
+   "It hides the sun! Hit it while its light grows, and the beam stops."
   ]
  },
  "magic": {
@@ -939,7 +943,7 @@
   "title": "Alchemist Apprentice!",
   "story1": "You are the new apprentice. The old master left you a tower, a cauldron and an empty book.",
   "story2": "Every night, silly foes march to the tower. Keep them away until the sun comes up!",
-  "story3": "Hold for nine nights, and a stone gets its true name. There are thirty two.",
+  "story3": "Hold for nine nights to win a true name. Win three names, and you can face the Eclipse.",
   "night": "Night time. Every candle is one thing you can do. Look for the good idea!",
   "last": "One candle left. One more thing to do.",
   "ready": "You are ready! Tap the big door.",
@@ -984,6 +988,237 @@
   "norush": "No rush. Foes wait, until you do something.",
   "wave2": "Here comes the second wave!",
   "wave3": "Last wave! Hold on until the sun is up!",
-  "over": "The tower fell, and this run is over. But your book remembers everything you found."
+  "over": "The tower fell, and this run is over. But your book remembers everything you found.",
+  "charm": "You held the tower! Pick a charm. It stays with you for the whole run.",
+  "tower": "Your tower. Spend stardust here. It all stays for good.",
+  "dark": "Dark nights. For real alchemists only.",
+  "burst": "Moonburst is ready! Tap the moon.",
+  "standup": "The tower gets up again!",
+  "eclipse": "There is the Eclipse! Hit it hard.",
+  "call": "It calls for help!",
+  "beam": "You stopped the beam!",
+  "finale": "Three names hold. The Eclipse is coming. Are you ready?",
+  "sunup": "The sun is back! You did it! You are a true alchemist!",
+  "again": "So close! Make your tower stronger, and try again."
+ },
+ "charms": {
+  "oak_wand": [
+   "Oak Wand",
+   "Your wand hits much harder."
+  ],
+  "cat_whisker": [
+   "Cat Whisker",
+   "Your wand is quicker."
+  ],
+  "big_spoon": [
+   "Big Spoon",
+   "Every brew makes one more bottle."
+  ],
+  "fire_bead": [
+   "Fire Bead",
+   "Your wand sets foes on fire."
+  ],
+  "snow_globe": [
+   "Snow Globe",
+   "Your wand slows foes down."
+  ],
+  "wind_chime": [
+   "Wind Chime",
+   "Your wand pushes foes back."
+  ],
+  "round_lens": [
+   "Round Lens",
+   "Your wand splashes wider."
+  ],
+  "blue_marble": [
+   "Blue Marble",
+   "More mana, and it comes back."
+  ],
+  "brick": [
+   "Lucky Brick",
+   "Foes hurt the tower less."
+  ],
+  "bell": [
+   "Tower Bell",
+   "The tower itself hits twice as hard."
+  ],
+  "tea_cup": [
+   "Cup of Tea",
+   "The tower mends fourteen hearts every morning."
+  ],
+  "lucky_coin": [
+   "Lucky Coin",
+   "Thirty more gold every night."
+  ],
+  "cork": [
+   "Loose Cork",
+   "You throw bottles faster."
+  ],
+  "wide_neck": [
+   "Wide Flask",
+   "Bottles splash wider."
+  ],
+  "hot_sauce": [
+   "Hot Sauce",
+   "Every bottle hits harder."
+  ],
+  "oil_can": [
+   "Oil Can",
+   "Your turret shoots faster."
+  ],
+  "spyglass": [
+   "Spyglass",
+   "Your turret sees further and hits harder."
+  ],
+  "mud_boots": [
+   "Muddy Boots",
+   "All foes walk slower."
+  ],
+  "surprise_box": [
+   "Surprise Box",
+   "A free bottle with every new wave."
+  ],
+  "magic_straw": [
+   "Magic Straw",
+   "Sometimes a bottle is not used up."
+  ],
+  "drum": [
+   "Little Drum",
+   "Every sixth hit of your wand is three times as strong."
+  ],
+  "cactus": [
+   "Cactus",
+   "Foes who hit the tower get pricked."
+  ],
+  "popcorn": [
+   "Popcorn",
+   "Burning foes pop, and hurt their neighbors."
+  ],
+  "storm_jar": [
+   "Storm Jar",
+   "After every ten foes, lightning strikes the biggest one."
+  ],
+  "big_boots": [
+   "Iron Boot",
+   "You hit big foes harder."
+  ],
+  "towel": [
+   "Wet Towel",
+   "You hit wet foes harder."
+  ],
+  "red_scarf": [
+   "Red Scarf",
+   "When the tower is hurt, your wand hits harder."
+  ],
+  "gold_ring": [
+   "Gold Ring",
+   "The more gold you have, the harder your wand hits."
+  ],
+  "metronome": [
+   "Metronome",
+   "Combos last longer and pay more gold."
+  ],
+  "moon_lamp": [
+   "Moon Lamp",
+   "Moonburst fills up faster."
+  ],
+  "echo_shell": [
+   "Echo Shell",
+   "Your wand jumps to one more foe, and sometimes hits again."
+  ],
+  "honey_pot": [
+   "Honey Pot",
+   "The tower mends a heart for every eight foes."
+  ],
+  "star_map": [
+   "Star Map",
+   "Moonburst starts half full, and hits much harder."
+  ],
+  "third_candle": [
+   "Three Candles",
+   "One more thing to do every night."
+  ],
+  "golden_feather": [
+   "Golden Feather",
+   "Once a night, the tower gets up again."
+  ],
+  "twin_wand": [
+   "Twin Wand",
+   "Two wands! Harder, quicker, and they jump to a friend."
+  ]
+ },
+ "tower": {
+  "wand": [
+   "Stronger Wand",
+   "Your wand hits harder."
+  ],
+  "wrist": [
+   "Quick Hands",
+   "Your wand is quicker."
+  ],
+  "splash": [
+   "Wider Splash",
+   "Your wand splashes wider."
+  ],
+  "burst": [
+   "Brighter Moon",
+   "Moonburst fills up faster."
+  ],
+  "mana": [
+   "Deeper Well",
+   "You have more mana."
+  ],
+  "walls": [
+   "Thicker Walls",
+   "Foes hurt the tower less."
+  ],
+  "bolts": [
+   "Tower Bolts",
+   "The tower hits harder."
+  ],
+  "mortar": [
+   "Morning Mortar",
+   "The tower mends a little every morning."
+  ],
+  "turret": [
+   "Spare Turret",
+   "One more turret every night."
+  ],
+  "stand": [
+   "Last Stand",
+   "Once a night, the tower gets up again."
+  ],
+  "shelf": [
+   "Full Shelf",
+   "Start with more bottles."
+  ],
+  "jar": [
+   "Coin Jar",
+   "Start with more gold."
+  ],
+  "cauldron": [
+   "Big Cauldron",
+   "Every brew makes one more bottle."
+  ],
+  "candle": [
+   "Third Candle",
+   "One more thing to do every night."
+  ],
+  "lens": [
+   "Better Lens",
+   "Your turret hits harder."
+  ],
+  "chest": [
+   "Charm Chest",
+   "Pick from four charms, not three."
+  ],
+  "polish": [
+   "Charm Polish",
+   "Rare charms turn up more often."
+  ],
+  "dice": [
+   "Loaded Dice",
+   "Start with one more shuffle."
+  ]
  }
 }

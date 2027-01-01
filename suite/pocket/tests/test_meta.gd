@@ -69,7 +69,7 @@ func _go() -> void:
 	await process_frame
 	g._show_cue_select()
 	await process_frame
-	var locked_buttons := _find_text(g.overlay, "Locked")
+	var locked_buttons: int = g.overlay.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("cue") and b.disabled).size()
 	check(locked_buttons == Catalog.CUES.size() - 1, "cue select shows every other cue locked (%d)" % locked_buttons)
 	g._new_run()
 	check(g.run.locked.size() == 41, "a new run uses the profile's locks (%d)" % g.run.locked.size())

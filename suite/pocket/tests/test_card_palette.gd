@@ -58,17 +58,12 @@ func _go() -> void:
 	g.overlay.add_child(exotic)
 	check(not has_type(isotope, TileArt) and has_type(isotope, ThumbArt), "Isotope offers show a glowing ball instead of a tile card")
 	check(not has_type(exotic, TileArt) and has_type(exotic, ThumbArt), "Exotic offers show the ball instead of a tile card")
-	isotope.mouse_entered.emit()
-	check(g.card_tip != null and not has_type(g.card_tip, TileArt), "Isotope hover opens ball detail without a tile card")
-	exotic.mouse_entered.emit()
-	check(g.card_tip != null and not has_type(g.card_tip, TileArt), "Exotic hover opens ball detail without a tile card")
+	check(_text_of(isotope).contains("Heat"), "an Isotope says what it does right on its card")
 	g.run.shop.append({"type": "imbue", "id": "ember", "ball": 13, "adds": true, "cost": 6, "sold": false})
 	var numbered: Control = g._offer_card(2)
 	g.overlay.add_child(numbered)
 	check(_text_of(exotic).contains("Worth 45"), "an Exotic ball's card says what it is worth")
 	check(_text_of(numbered).contains("Worth %d" % Catalog.ball_points(13)), "a 13-ball with an Isotope says what it is worth")
-	numbered.mouse_entered.emit()
-	check(_text_of(g.card_tip).contains("worth %d" % Catalog.ball_points(13)), "and so does its pop-up")
 	# Every Catalyst in the Hustler's Kit pops up what it does when a pointer or
 	# thumb rests on it (tooltips never show on a phone).
 	var missing: Array = []

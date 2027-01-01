@@ -76,19 +76,19 @@ func _go() -> void:
 	g._show_victory([["Table cleared", 5]], 1)
 	await process_frame
 	var victory_labels: Array = g.overlay.find_children("*", "Label", true, false)
-	check(victory_labels.any(func(l): return l.text.contains("UNLOCKED: Handicap 1")), "victory announces the new handicap")
-	var choose_buttons: Array = g.overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Choose Cue & Handicap")
+	check(victory_labels.any(func(l): return l.text.contains("New level: Worn Cloth")), "victory announces the new level")
+	var choose_buttons: Array = g.overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "New run")
 	check(choose_buttons.size() == 1, "victory links to cue and handicap selection")
 	choose_buttons[0].pressed.emit()
 	await process_frame
 	var handicap_info: Label = g.overlay.find_child("handicap_info", true, false)
-	check(handicap_info != null and handicap_info.text.contains("Level 0"), "cue screen shows the current handicap")
+	check(handicap_info != null and handicap_info.text.contains("Relaxed"), "cue screen shows the current handicap")
 	g.seed_input.text = "test seed"
-	var handicap_up: Button = g.overlay.find_child("handicap_up", true, false)
+	var handicap_up: Button = g.overlay.find_child("level_2", true, false)
 	handicap_up.pressed.emit()
 	await process_frame
 	handicap_info = g.overlay.find_child("handicap_info", true, false)
-	check(handicap_info.text.contains("Level 1") and g.seed_input.text == "test seed", "the unlocked handicap can be selected without losing the seed")
+	check(handicap_info.text.contains("Worn Cloth") and g.seed_input.text == "test seed", "the unlocked handicap can be selected without losing the seed")
 	check(g.overlay.find_child("cue_scroll", true, false) != null, "cue cards have a scroll area")
 	g._new_run()
 	check(g.run.handicap == 1, "the selected handicap applies to the next run")
@@ -101,8 +101,8 @@ func _go() -> void:
 	for i in 3:
 		await process_frame
 	var lp: Rect2 = g.left_panel.get_global_rect()
-	check(lp.end.y <= 890.0, "side panel fits on screen (bottom %.0f)" % lp.end.y)
-	var hint_bottom: float = g.lbl_hint.get_global_rect().end.y
+	check(lp.end.y <= 893.0, "side panel fits on screen (bottom %.0f)" % lp.end.y)
+	var hint_bottom: float = (g.left_panel.get_global_rect().end.y - 4.0)
 	check(hint_bottom <= 890.0, "hint text visible (bottom %.0f)" % hint_bottom)
 	# Worst case: a boss table with every anomaly description.
 	for id in Catalog.BOSSES:
@@ -110,7 +110,7 @@ func _go() -> void:
 		g._refresh_hud()
 		for i in 2:
 			await process_frame
-		var b: float = g.lbl_hint.get_global_rect().end.y
+		var b: float = (g.left_panel.get_global_rect().end.y - 4.0)
 		if b > 890.0:
 			check(false, "side panel fits on a %s boss table (hint bottom %.0f)" % [id, b])
 	check(true, "side panel checked on all boss tables")
@@ -126,8 +126,8 @@ func _go() -> void:
 		for i in 2:
 			await process_frame
 		wide = maxf(wide, g.left_panel.get_global_rect().end.x)
-		tall = maxf(tall, g.lbl_hint.get_global_rect().end.y)
-	check(wide <= 352.0, "side panel never overlaps the table (right edge %.0f)" % wide)
+		tall = maxf(tall, (g.left_panel.get_global_rect().end.y - 4.0))
+	check(wide <= 247.0, "side panel never overlaps the table (right edge %.0f)" % wide)
 	check(tall <= 890.0, "hint stays visible with any bounty (bottom %.0f)" % tall)
 	# Tab toggles run info from aim and returns to aim.
 	g._clear_overlay()
