@@ -427,6 +427,12 @@ for _w in ('Lion', 'Puppy', 'Eagle', 'Fire Truck', 'Police Car', 'Helicopter', '
 L.update({"co_small": "Lots of little pieces!", "co_big": "Big pieces!", "co_fill": "Tap a piece, and it fills with paint!", "co_crayon": "Color with your finger! The crayon stays inside the lines."})
 for _w in ("Big pieces", "Small pieces", "Fill", "Crayon", "Light blue", "Dark blue", "Dark red", "Coral", "Peach", "Rust", "Light yellow", "Gold", "Light green", "Dark green", "Lavender", "Dark purple", "Light pink", "Rose", "Tan", "Dark brown", "Dark gray", "Night blue", "Silver", "Steel blue", "Cream", "Ice blue"): L.setdefault("ui_" + _w.lower().replace(" ", "_"), _w)
 L["ui_mystery"] = "A mystery picture!"
+# Munch Maze: every card (tools/munch_cards.py), the presents that come with a card, and the kings
+for _k, _c in json.loads((pathlib.Path(__file__).parents[1] / "data/munch.json").read_text()).items(): L["mc_" + _k] = _c["name"].rstrip("!") + "! " + _c["text"].replace("1000", "one thousand")
+L.update(mz_pick="Pick a card!", mz_king="Here comes the king! Get a star, and bonk him three times!", mz_king_done="The king is gone! Now pick a golden card!", mz_crown="You munched all twelve mazes! You are the king of cookies!",
+  mz_zoom="Zoom! The rocket is so fast!", mz_bell="Ding dong! All the monsters go home!", mz_jam="Sticky jam! The monsters are slow!", mz_ghost="Boo! Nobody can see you!", mz_coin="Treasure! Double points!", mz_rainbow="A rainbow! Three powers at once!",
+  ui_take_it="Take it!", ui_pick_a_card="Pick a card!", ui_keep_munching="Keep munching!", ui_the_end="The end", ui_my_cards="My cards", ui_keep_going="Keep going")
+for _k, _c in json.loads((pathlib.Path(__file__).parents[1] / "data/munch.json").read_text()).items(): L.setdefault("ui_" + _re.sub(r"[^a-z0-9]+", "_", _c["name"].lower()).strip("_"), _c["name"])
 # What every setting does (scripts/Hints.gd)
 for _k, _t in _re.findall(r'^\t(\w+) = "([^"]+)"', (pathlib.Path(__file__).parents[1] / "scripts/Hints.gd").read_text(), _re.M): L["ht_" + _k] = _t
 # Where a name goes when it is a recording of its own (scripts/Sound.gd)

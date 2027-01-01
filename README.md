@@ -2,8 +2,8 @@
 
 <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk"><img src="suite/docs/get-android.png" alt="Get it for Android" width="360"></a> <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe"><img src="suite/docs/get-windows.png" alt="Get it for Windows" width="360"></a>
 
-- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk) (282 MB, Android 7 or newer). This is *Siren City & Friends* 1.0. It installs over the old *Mitchellaneous Games* app and keeps your saved games.
-- **Windows:** [download the EXE](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe) (367 MB, one file, nothing to install). This is *Siren City & Friends* 1.0. If Windows asks, choose More info, then Run anyway.
+- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk) (282 MB, Android 7 or newer). This is *Siren City & Friends* 1.0. Version 1.1 with the new Munch Maze is next. It installs over the old *Mitchellaneous Games* app and keeps your saved games.
+- **Windows:** [download the EXE](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe) (367 MB, one file, nothing to install). This is *Siren City & Friends* 1.1. If Windows asks, choose More info, then Run anyway.
 
 I made this for my boys. I wanted them to be able to do some math, practice reading and drive a fire truck around town. Somewhere along the way I ended up making a pool roguelike too.
 
@@ -40,7 +40,7 @@ You can spend the whole time driving the mail truck around if you want. If you�
 
 Seven games on two floors. Each cabinet shows the family record and who holds it.
 
-- **Munch Maze** — Eat every cookie without getting caught. The maze changes every time. Easy lets you keep going and Hard gives you three hearts.
+- **Munch Maze** - Eat every cookie without getting caught. Pick one of three power-ups before every maze. There are 133 of them. The mazes get bigger, the monsters get faster and every fourth maze has a king. Easy lets you keep going and Hard gives you three hearts.
 - **[Blocky Blaster](suite/docs/blocky-blaster.md)** — Clear rows and columns, fit two triangles into one square and pick stickers that change the rules. Play Kids Adventure, Score Attack, Cosmic Rush or Boss Rush.
 - **Moon Bounce** — Get from the ground to the Moon in as few jumps as possible. You’ll pass planes, weather balloons and the space station at their actual heights.
 - **Snowball Fight** — Build a pyramid of ten snowballs. You can throw them one at a time, but you can also just throw the whole pyramid.

@@ -100,7 +100,14 @@ func by_keys(app, save) -> void:
 	app.open("maze"); await frames(6)
 	var mz = app.screen
 	await key(KEY_SPACE)
-	check(mz.state == "play", "the space bar starts the maze")
+	check(mz.state == "pick", "the space bar starts a run")
+	await key(KEY_RIGHT); var first: String = mz.chosen
+	await key(KEY_RIGHT)
+	check(first == mz.table[0] and mz.chosen == mz.table[1], "the arrows go from card to card")
+	await key(KEY_SPACE)
+	check(mz.state == "play" and mz.hand.size() == 1, "and the space bar takes one")
+	mz.show_page("hand"); await key(KEY_ESCAPE); await frames(4)
+	check(app.where == "maze" and mz.page == "", "Esc closes the cards first")
 	for q in [[KEY_LEFT, Vector2i.LEFT], [KEY_D, Vector2i.RIGHT], [KEY_UP, Vector2i.UP], [KEY_S, Vector2i.DOWN]]:
 		mz.put_all(); mz.foes.clear(); mz.state = "play"
 		mz.me.at = Vector2i(9, 5) if q[1].y == 0 else Vector2i(1, 5) if mz.can_go(Vector2i(1, 4)) and mz.can_go(Vector2i(1, 6)) else Vector2i(9, 5)

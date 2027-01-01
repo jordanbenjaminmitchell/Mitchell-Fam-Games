@@ -85,6 +85,9 @@ func glyph_named(what: String, c: Vector2, k: float) -> void:
 	glyph(c, k)
 	icon_name = was
 
+## A big paper star with many soft points, to go behind something special.
+static func star_shape(c: Vector2, r: float) -> PackedVector2Array: return star(c, r, 0.8, 14)
+
 static func star(c: Vector2, r: float, inner := 0.5, n := 5) -> PackedVector2Array:
 	var p := PackedVector2Array()
 	for i in n * 2:

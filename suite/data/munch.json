@@ -1,0 +1,2115 @@
+{
+"shoes1": {
+"name": "Quick Feet",
+"rank": 0,
+"icon": "e_feet",
+"text": "You run a little faster.",
+"stat": {
+"speed": 0.08
+},
+"then": [
+"me",
+"shoe:+"
+],
+"hard": false
+},
+"shoes2": {
+"name": "Roller Skates",
+"rank": 1,
+"icon": "e_skate",
+"text": "You run faster.",
+"stat": {
+"speed": 0.14
+},
+"then": [
+"me",
+"shoe:++"
+],
+"hard": false
+},
+"shoes3": {
+"name": "Jet Plane",
+"rank": 2,
+"icon": "e_jet",
+"text": "You run a lot faster!",
+"stat": {
+"speed": 0.22
+},
+"then": [
+"me",
+"shoe:+++"
+],
+"hard": false
+},
+"slow1": {
+"name": "Cactus Patch",
+"rank": 0,
+"icon": "e_cactus",
+"text": "All monsters are a little slower.",
+"stat": {
+"foe": 0.08
+},
+"then": [
+"m",
+"snail"
+],
+"hard": false
+},
+"slow2": {
+"name": "Mud Puddle",
+"rank": 1,
+"icon": "e_mudpit",
+"text": "All monsters are slower.",
+"stat": {
+"foe": 0.14
+},
+"then": [
+"m",
+"snail",
+"snail"
+],
+"hard": false
+},
+"slow3": {
+"name": "Snail Spell",
+"rank": 2,
+"icon": "e_snail",
+"text": "All monsters are a lot slower!",
+"stat": {
+"foe": 0.22
+},
+"then": [
+"m",
+"snail",
+"snail",
+"snail"
+],
+"hard": false
+},
+"long1": {
+"name": "Big Clock",
+"rank": 0,
+"icon": "e_clock",
+"text": "Every power lasts longer.",
+"stat": {
+"long": 0.25
+},
+"then": [
+"gift",
+"clock:+"
+],
+"hard": false
+},
+"long2": {
+"name": "Yo-Yo",
+"rank": 1,
+"icon": "e_yoyo",
+"text": "Every power lasts a lot longer.",
+"stat": {
+"long": 0.5
+},
+"then": [
+"gift",
+"clock:++"
+],
+"hard": false
+},
+"lstar": {
+"name": "Jar of Stars",
+"rank": 0,
+"icon": "e_jar",
+"text": "Stars last longer.",
+"stat": {
+"long_star": 0.6
+},
+"then": [
+"@star",
+"clock:+"
+],
+"hard": false
+},
+"lsnow": {
+"name": "Igloo",
+"rank": 0,
+"icon": "e_igloo",
+"text": "Ice lasts longer.",
+"stat": {
+"long_snow": 0.6
+},
+"then": [
+"@snow",
+"clock:+"
+],
+"hard": false
+},
+"lshoes": {
+"name": "Warm Boots",
+"rank": 0,
+"icon": "e_boot",
+"text": "Fast shoes last longer.",
+"stat": {
+"long_shoes": 0.6
+},
+"then": [
+"@shoes",
+"clock:+"
+],
+"hard": false
+},
+"ljack": {
+"name": "Jack's Bone",
+"rank": 0,
+"icon": "e_bone",
+"text": "Jack stays longer.",
+"stat": {
+"long_jack": 0.8
+},
+"then": [
+"@jack",
+"clock:+"
+],
+"hard": false
+},
+"ahead": {
+"name": "Long Spoon",
+"rank": 1,
+"icon": "e_spoon",
+"text": "You eat cookies that are two steps ahead.",
+"stat": {
+"ahead": 2
+},
+"then": [
+"me",
+"go:2",
+"cookie"
+],
+"hard": false
+},
+"reach": {
+"name": "Big Teeth",
+"rank": 2,
+"icon": "e_teeth",
+"text": "You eat all the cookies next to you!",
+"stat": {
+"reach": 1
+},
+"then": [
+"me",
+"around"
+],
+"hard": false
+},
+"fewer": {
+"name": "Nap Time",
+"rank": 1,
+"icon": "e_asleep",
+"text": "One monster stays in bed.",
+"stat": {
+"fewer": 1
+},
+"then": [
+"m:-1",
+"bed"
+],
+"hard": false
+},
+"gifts1": {
+"name": "One More Present",
+"rank": 0,
+"icon": "e_bag",
+"text": "One more present in every maze.",
+"stat": {
+"gifts": 1
+},
+"then": [
+"gift:+1"
+],
+"hard": false
+},
+"gifts2": {
+"name": "Present Pile",
+"rank": 1,
+"icon": "e_box",
+"text": "Two more presents in every maze.",
+"stat": {
+"gifts": 2
+},
+"then": [
+"gift:+2"
+],
+"hard": false
+},
+"mail1": {
+"name": "Mailbox",
+"rank": 0,
+"icon": "e_mailbox",
+"text": "New presents come sooner.",
+"stat": {
+"mail": 0.25
+},
+"then": [
+"clock:-",
+"gift"
+],
+"hard": false
+},
+"mail2": {
+"name": "Delivery Van",
+"rank": 1,
+"icon": "e_van",
+"text": "New presents come a lot sooner.",
+"stat": {
+"mail": 0.45
+},
+"then": [
+"clock:--",
+"gift"
+],
+"hard": false
+},
+"rich1": {
+"name": "Coin Purse",
+"rank": 0,
+"icon": "e_coin",
+"text": "All points count a little more.",
+"stat": {
+"rich": 0.2
+},
+"then": [
+"star:+"
+],
+"hard": false
+},
+"rich2": {
+"name": "Piggy Bank",
+"rank": 1,
+"icon": "e_pig",
+"text": "All points count more.",
+"stat": {
+"rich": 0.45
+},
+"then": [
+"star:++"
+],
+"hard": false
+},
+"rich3": {
+"name": "Golden Crown",
+"rank": 2,
+"icon": "e_crown",
+"text": "All points count double!",
+"stat": {
+"rich": 1.0
+},
+"then": [
+"star:x2"
+],
+"hard": false
+},
+"silly1": {
+"name": "Silly Hat",
+"rank": 0,
+"icon": "e_hat",
+"text": "Monsters get lost more often.",
+"stat": {
+"silly": 0.15
+},
+"then": [
+"m",
+"what"
+],
+"hard": false
+},
+"silly2": {
+"name": "Spinning Top",
+"rank": 1,
+"icon": "e_top",
+"text": "Monsters get lost a lot.",
+"stat": {
+"silly": 0.3
+},
+"then": [
+"m",
+"what",
+"what"
+],
+"hard": false
+},
+"sleep": {
+"name": "Lullaby",
+"rank": 0,
+"icon": "e_musicbox",
+"text": "Monsters wake up later.",
+"stat": {
+"sleep": 3.5
+},
+"then": [
+"m",
+"bed",
+"clock:+"
+],
+"hard": false
+},
+"stay": {
+"name": "Cozy House",
+"rank": 0,
+"icon": "e_house",
+"text": "A bonked monster stays home longer.",
+"stat": {
+"stay": 5
+},
+"then": [
+"dizzy",
+"home",
+"clock:+"
+],
+"hard": false
+},
+"dice": {
+"name": "Lucky Dice",
+"rank": 1,
+"icon": "e_dice",
+"text": "You get four cards to pick from.",
+"stat": {
+"cards": 1
+},
+"then": [
+"card:4"
+],
+"hard": false
+},
+"luck": {
+"name": "Four-Leaf Luck",
+"rank": 1,
+"icon": "e_leaf",
+"text": "You find more golden cards.",
+"stat": {
+"luck": 1
+},
+"then": [
+"gold:+"
+],
+"hard": false
+},
+"broom1": {
+"name": "Broom",
+"rank": 0,
+"icon": "e_broom",
+"text": "Some of the cookies are gone when you start.",
+"stat": {
+"clean": 0.1
+},
+"then": [
+"flag",
+"cookie:-"
+],
+"hard": false
+},
+"broom2": {
+"name": "Magic Mop",
+"rank": 1,
+"icon": "e_mop",
+"text": "Lots of the cookies are gone when you start.",
+"stat": {
+"clean": 0.2
+},
+"then": [
+"flag",
+"cookie:--"
+],
+"hard": false
+},
+"key": {
+"name": "Tunnel Key",
+"rank": 0,
+"icon": "e_key",
+"text": "Only you can use the tunnel.",
+"stat": {
+"key": 1
+},
+"then": [
+"me",
+"tunnel"
+],
+"hard": false
+},
+"drum": {
+"name": "Big Drum",
+"rank": 0,
+"icon": "e_drum",
+"text": "A bonk gives double points.",
+"stat": {
+"bonk": 1
+},
+"then": [
+"dizzy",
+"star:x2"
+],
+"hard": false
+},
+"cherry": {
+"name": "Cherry on Top",
+"rank": 0,
+"icon": "e_cherry",
+"text": "The cupcake gives a thousand points.",
+"stat": {
+"cake": 1
+},
+"then": [
+"cake",
+"star:1000"
+],
+"hard": false
+},
+"hammer": {
+"name": "Big Hammer",
+"rank": 1,
+"icon": "e_hammer",
+"text": "A king goes down twice as fast.",
+"stat": {
+"king": 1
+},
+"then": [
+"king:-2"
+],
+"hard": false
+},
+"heart": {
+"name": "Strong Heart",
+"rank": 1,
+"icon": "e_heart",
+"text": "You have one more heart.",
+"stat": {
+"heart": 1
+},
+"then": [
+"heart:+1"
+],
+"hard": true
+},
+"robot": {
+"name": "Helper Robot",
+"rank": 2,
+"icon": "e_robot",
+"text": "Everything you count, you count faster!",
+"stat": {
+"quick": 0.3
+},
+"then": [
+"cookie:10",
+"go",
+"cookie:7"
+],
+"hard": false
+},
+"new_zoom": {
+"name": "Rocket Ship",
+"rank": 0,
+"icon": "e_rocket",
+"text": "Now there are rockets in the presents. Zoom!",
+"floor": "zoom",
+"then": [
+"gift",
+"go",
+"@zoom"
+],
+"hard": false
+},
+"new_bell": {
+"name": "School Bell",
+"rank": 1,
+"icon": "e_bell",
+"text": "Now there are bells in the presents. All monsters go home!",
+"floor": "bell",
+"then": [
+"gift",
+"go",
+"@bell"
+],
+"hard": false
+},
+"new_jam": {
+"name": "Sticky Jam",
+"rank": 0,
+"icon": "e_jam",
+"text": "Now there is jam in the presents. It makes monsters slow.",
+"floor": "jam",
+"then": [
+"gift",
+"go",
+"@jam"
+],
+"hard": false
+},
+"new_ghost": {
+"name": "Ghost Sheet",
+"rank": 0,
+"icon": "e_ghost",
+"text": "Now there are ghosts in the presents. Nobody can see you!",
+"floor": "ghost",
+"then": [
+"gift",
+"go",
+"@ghost"
+],
+"hard": false
+},
+"new_coin": {
+"name": "Treasure Gem",
+"rank": 0,
+"icon": "e_gem",
+"text": "Now there are gems in the presents. They make points double.",
+"floor": "coin",
+"then": [
+"gift",
+"go",
+"@coin"
+],
+"hard": false
+},
+"new_rainbow": {
+"name": "Rainbow",
+"rank": 1,
+"icon": "e_rainbow",
+"text": "Now there are rainbows in the presents. You get three powers at once!",
+"floor": "rainbow",
+"then": [
+"gift",
+"go",
+"@rainbow"
+],
+"hard": false
+},
+"pal_duck": {
+"name": "Hungry Duck",
+"rank": 0,
+"icon": "e_duck",
+"text": "A duck comes along and eats cookies for you.",
+"pal": "duck",
+"then": [
+"duck",
+"cookie",
+"cookie"
+],
+"hard": false
+},
+"pal_rabbit": {
+"name": "Speedy Rabbit",
+"rank": 2,
+"icon": "e_rabbit",
+"text": "A fast rabbit comes along and eats cookies for you!",
+"pal": "rabbit",
+"then": [
+"rabbit",
+"cookie",
+"cookie",
+"cookie"
+],
+"hard": false
+},
+"pal_turtle": {
+"name": "Guard Turtle",
+"rank": 1,
+"icon": "e_turtle",
+"text": "A turtle follows you and bonks monsters.",
+"pal": "turtle",
+"then": [
+"turtle",
+"dizzy"
+],
+"hard": false
+},
+"pal_penguin": {
+"name": "Cool Penguin",
+"rank": 1,
+"icon": "e_penguin",
+"text": "A penguin follows you and freezes monsters.",
+"pal": "penguin",
+"then": [
+"penguin",
+"ice"
+],
+"hard": false
+},
+"pal_monkey": {
+"name": "Helpful Monkey",
+"rank": 1,
+"icon": "e_monkey",
+"text": "A monkey opens presents for you.",
+"pal": "monkey",
+"then": [
+"monkey",
+"gift"
+],
+"hard": false
+},
+"jar2": {
+"name": "Cookie Jar",
+"rank": 0,
+"icon": "e_cookie",
+"text": "Every 10 cookies, 2 more cookies fly to you.",
+"on": "eat",
+"n": 10,
+"brings": "far",
+"m": 2,
+"when": [
+"cookie:10"
+],
+"then": [
+"cookie:2"
+],
+"hard": false
+},
+"trail": {
+"name": "Bread Crumbs",
+"rank": 0,
+"icon": "e_bread",
+"text": "Every 15 cookies, you eat the whole row!",
+"on": "eat",
+"n": 15,
+"brings": "row",
+"m": 0,
+"when": [
+"cookie:15"
+],
+"then": [
+"row"
+],
+"hard": false
+},
+"popcorn": {
+"name": "Popcorn",
+"rank": 0,
+"icon": "e_popcorn",
+"text": "Every 20 cookies, you eat the cookies all around you!",
+"on": "eat",
+"n": 20,
+"brings": "ring",
+"m": 2,
+"when": [
+"cookie:20"
+],
+"then": [
+"around"
+],
+"hard": false
+},
+"snowman": {
+"name": "Snowman Snack",
+"rank": 0,
+"icon": "e_snowman",
+"text": "Every 25 cookies, the closest monster freezes for 4 seconds.",
+"on": "eat",
+"n": 25,
+"brings": "ice1",
+"m": 4,
+"when": [
+"cookie:25"
+],
+"then": [
+"ice"
+],
+"hard": false
+},
+"juice": {
+"name": "Fizzy Juice",
+"rank": 0,
+"icon": "e_juice",
+"text": "Every 30 cookies, you run fast for 4 seconds.",
+"on": "eat",
+"n": 30,
+"brings": "shoes",
+"m": 4,
+"when": [
+"cookie:30"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"starc": {
+"name": "Star Cookie",
+"rank": 1,
+"icon": "e_star",
+"text": "Every 50 cookies, you are a star for 5 seconds!",
+"on": "eat",
+"n": 50,
+"brings": "star",
+"m": 5,
+"when": [
+"cookie:50"
+],
+"then": [
+"@star"
+],
+"hard": false
+},
+"soap": {
+"name": "Soap Bubbles",
+"rank": 1,
+"icon": "e_soap",
+"text": "Every 60 cookies, you get a bubble.",
+"on": "eat",
+"n": 60,
+"brings": "bubble",
+"m": 0,
+"when": [
+"cookie:60"
+],
+"then": [
+"@bubble"
+],
+"hard": false
+},
+"magnet": {
+"name": "Cookie Magnet",
+"rank": 0,
+"icon": "e_magnet",
+"text": "Every 40 cookies, Jack brings you cookies for 5 seconds.",
+"on": "eat",
+"n": 40,
+"brings": "jack",
+"m": 5,
+"when": [
+"cookie:40"
+],
+"then": [
+"@jack"
+],
+"hard": false
+},
+"peas": {
+"name": "Magic Peas",
+"rank": 1,
+"icon": "e_peas",
+"text": "Every 60 cookies, a potion chases a monster away.",
+"on": "eat",
+"n": 60,
+"brings": "poison",
+"m": 0,
+"when": [
+"cookie:60"
+],
+"then": [
+"@poison"
+],
+"hard": false
+},
+"candy": {
+"name": "Candy Bag",
+"rank": 0,
+"icon": "e_candy",
+"text": "Every 45 cookies, a new present comes.",
+"on": "eat",
+"n": 45,
+"brings": "drop",
+"m": 0,
+"when": [
+"cookie:45"
+],
+"then": [
+"gift"
+],
+"hard": false
+},
+"sax": {
+"name": "Loud Horn",
+"rank": 0,
+"icon": "e_horn",
+"text": "Every 35 cookies, the monsters run away for 3 seconds.",
+"on": "eat",
+"n": 35,
+"brings": "scare",
+"m": 3,
+"when": [
+"cookie:35"
+],
+"then": [
+"scare"
+],
+"hard": false
+},
+"penny": {
+"name": "Brick Road",
+"rank": 0,
+"icon": "e_brick",
+"text": "Every 10 cookies, you get 100 points.",
+"on": "eat",
+"n": 10,
+"brings": "pts",
+"m": 100,
+"when": [
+"cookie:10"
+],
+"then": [
+"star:100"
+],
+"hard": false
+},
+"bake": {
+"name": "Baking Day",
+"rank": 0,
+"icon": "e_cook",
+"text": "Every 50 cookies, a cupcake comes.",
+"on": "eat",
+"n": 50,
+"brings": "cake",
+"m": 0,
+"when": [
+"cookie:50"
+],
+"then": [
+"cake"
+],
+"hard": false
+},
+"boots": {
+"name": "Moon Trip",
+"rank": 2,
+"icon": "e_moon",
+"text": "Every 50 cookies, a rocket zooms you ahead!",
+"on": "eat",
+"n": 50,
+"brings": "zoom",
+"m": 0,
+"when": [
+"cookie:50"
+],
+"then": [
+"@zoom"
+],
+"hard": false
+},
+"homer": {
+"name": "Home Run",
+"rank": 1,
+"icon": "e_baseball",
+"text": "Every 40 cookies, the closest monster goes home.",
+"on": "eat",
+"n": 40,
+"brings": "home1",
+"m": 0,
+"when": [
+"cookie:40"
+],
+"then": [
+"m",
+"home"
+],
+"hard": false
+},
+"bow": {
+"name": "Pretty Bow",
+"rank": 0,
+"icon": "e_bow",
+"text": "With every present, you get 200 points.",
+"on": "power",
+"n": 1,
+"brings": "pts",
+"m": 200,
+"when": [
+"gift"
+],
+"then": [
+"star:200"
+],
+"hard": false
+},
+"balloon": {
+"name": "Red Balloon",
+"rank": 0,
+"icon": "e_balloon",
+"text": "With every present, you run fast for 3 seconds.",
+"on": "power",
+"n": 1,
+"brings": "shoes",
+"m": 3,
+"when": [
+"gift"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"confetti": {
+"name": "Party Time",
+"rank": 1,
+"icon": "hat_party",
+"text": "With every present, you eat the cookies all around you!",
+"on": "power",
+"n": 1,
+"brings": "ring",
+"m": 2,
+"when": [
+"gift"
+],
+"then": [
+"around"
+],
+"hard": false
+},
+"globe": {
+"name": "Snow Globe",
+"rank": 1,
+"icon": "e_globe",
+"text": "With every present, the closest monster freezes for 4 seconds.",
+"on": "power",
+"n": 1,
+"brings": "ice1",
+"m": 4,
+"when": [
+"gift"
+],
+"then": [
+"ice"
+],
+"hard": false
+},
+"scissors": {
+"name": "Snip Snip",
+"rank": 0,
+"icon": "e_scissors",
+"text": "With every present, 4 more cookies fly to you.",
+"on": "power",
+"n": 1,
+"brings": "far",
+"m": 4,
+"when": [
+"gift"
+],
+"then": [
+"cookie:4"
+],
+"hard": false
+},
+"twoone": {
+"name": "Hot Cocoa",
+"rank": 1,
+"icon": "e_mug",
+"text": "With every third present, a new present comes.",
+"on": "power",
+"n": 3,
+"brings": "drop",
+"m": 0,
+"when": [
+"gift:3"
+],
+"then": [
+"gift"
+],
+"hard": false
+},
+"gum": {
+"name": "Bubble Gum",
+"rank": 1,
+"icon": "e_lips",
+"text": "With every third present, you get a bubble.",
+"on": "power",
+"n": 3,
+"brings": "bubble",
+"m": 0,
+"when": [
+"gift:3"
+],
+"then": [
+"@bubble"
+],
+"hard": false
+},
+"brush": {
+"name": "Star Paint",
+"rank": 2,
+"icon": "e_paint",
+"text": "With every third present, you are a star for 5 seconds!",
+"on": "power",
+"n": 3,
+"brings": "star",
+"m": 5,
+"when": [
+"gift:3"
+],
+"then": [
+"@star"
+],
+"hard": false
+},
+"seastar": {
+"name": "Star Runner",
+"rank": 0,
+"icon": "shoe_rocket",
+"text": "With every star, you run fast for 6 seconds.",
+"on": "star",
+"n": 1,
+"brings": "shoes",
+"m": 6,
+"when": [
+"@star"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"comet": {
+"name": "Comet",
+"rank": 2,
+"icon": "e_night",
+"text": "With every star, you eat the cookies all around you!",
+"on": "star",
+"n": 1,
+"brings": "ring",
+"m": 3,
+"when": [
+"@star"
+],
+"then": [
+"around"
+],
+"hard": false
+},
+"cone": {
+"name": "Snow Cone",
+"rank": 0,
+"icon": "e_icecream",
+"text": "With every snowball, 6 more cookies fly to you.",
+"on": "snow",
+"n": 1,
+"brings": "far",
+"m": 6,
+"when": [
+"@snow"
+],
+"then": [
+"cookie:6"
+],
+"hard": false
+},
+"mitten": {
+"name": "Warm Mitten",
+"rank": 1,
+"icon": "e_mitten",
+"text": "With every snowball, you are a star for 4 seconds!",
+"on": "snow",
+"n": 1,
+"brings": "star",
+"m": 4,
+"when": [
+"@snow"
+],
+"then": [
+"@star"
+],
+"hard": false
+},
+"board": {
+"name": "Skateboard",
+"rank": 0,
+"icon": "e_skateboard",
+"text": "With every pair of fast shoes, you eat the whole row!",
+"on": "shoes",
+"n": 1,
+"brings": "row",
+"m": 0,
+"when": [
+"@shoes"
+],
+"then": [
+"row"
+],
+"hard": false
+},
+"helmet": {
+"name": "Bike Helmet",
+"rank": 1,
+"icon": "e_helmet",
+"text": "With every pair of fast shoes, you get a bubble.",
+"on": "shoes",
+"n": 1,
+"brings": "bubble",
+"m": 0,
+"when": [
+"@shoes"
+],
+"then": [
+"@bubble"
+],
+"hard": false
+},
+"dog": {
+"name": "Good Dog",
+"rank": 0,
+"icon": "e_dog",
+"text": "When Jack helps you, you get 400 points.",
+"on": "jack",
+"n": 1,
+"brings": "pts",
+"m": 400,
+"when": [
+"@jack"
+],
+"then": [
+"star:400"
+],
+"hard": false
+},
+"bath": {
+"name": "Bath Time",
+"rank": 0,
+"icon": "e_tub",
+"text": "With every bubble, 6 more cookies fly to you.",
+"on": "bubble",
+"n": 1,
+"brings": "far",
+"m": 6,
+"when": [
+"@bubble"
+],
+"then": [
+"cookie:6"
+],
+"hard": false
+},
+"swan": {
+"name": "Swan Boat",
+"rank": 0,
+"icon": "e_swan",
+"text": "With every bubble, you run fast for 5 seconds.",
+"on": "bubble",
+"n": 1,
+"brings": "shoes",
+"m": 5,
+"when": [
+"@bubble"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"frog": {
+"name": "Frog Soup",
+"rank": 0,
+"icon": "e_frog",
+"text": "With every potion, the closest monster goes home.",
+"on": "poison",
+"n": 1,
+"brings": "home1",
+"m": 0,
+"when": [
+"@poison"
+],
+"then": [
+"m",
+"home"
+],
+"hard": false
+},
+"shroom": {
+"name": "Mushroom Soup",
+"rank": 0,
+"icon": "e_mushroom",
+"text": "With every potion, the monsters are slow for 6 seconds.",
+"on": "poison",
+"n": 1,
+"brings": "slow",
+"m": 6,
+"when": [
+"@poison"
+],
+"then": [
+"m",
+"snail"
+],
+"hard": false
+},
+"hand": {
+"name": "High Five",
+"rank": 0,
+"icon": "e_hand",
+"text": "When you bonk a monster, you get 200 points.",
+"on": "bonk",
+"n": 1,
+"brings": "pts",
+"m": 200,
+"when": [
+"dizzy"
+],
+"then": [
+"star:200"
+],
+"hard": false
+},
+"bowling": {
+"name": "Bowling Ball",
+"rank": 0,
+"icon": "e_ball",
+"text": "When you bonk a monster, 4 more cookies fly to you.",
+"on": "bonk",
+"n": 1,
+"brings": "far",
+"m": 4,
+"when": [
+"dizzy"
+],
+"then": [
+"cookie:4"
+],
+"hard": false
+},
+"disco": {
+"name": "Disco Ball",
+"rank": 1,
+"icon": "e_mirrorball",
+"text": "When you bonk a monster, you eat the cookies all around you!",
+"on": "bonk",
+"n": 1,
+"brings": "ring",
+"m": 2,
+"when": [
+"dizzy"
+],
+"then": [
+"around"
+],
+"hard": false
+},
+"lolly": {
+"name": "Lollipop",
+"rank": 0,
+"icon": "e_lolly",
+"text": "Every 3 bonks, a new present comes.",
+"on": "bonk",
+"n": 3,
+"brings": "drop",
+"m": 0,
+"when": [
+"dizzy:3"
+],
+"then": [
+"gift"
+],
+"hard": false
+},
+"happy": {
+"name": "Happy Dance",
+"rank": 0,
+"icon": "e_dance",
+"text": "When you bonk a monster, you run fast for 3 seconds.",
+"on": "bonk",
+"n": 1,
+"brings": "shoes",
+"m": 3,
+"when": [
+"dizzy"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"bday": {
+"name": "Birthday Cake",
+"rank": 1,
+"icon": "e_cake",
+"text": "When you eat the cupcake, you are a star for 6 seconds!",
+"on": "cake",
+"n": 1,
+"brings": "star",
+"m": 6,
+"when": [
+"cake"
+],
+"then": [
+"@star"
+],
+"hard": false
+},
+"donut": {
+"name": "Sprinkle Donut",
+"rank": 0,
+"icon": "e_donut",
+"text": "When you eat the cupcake, 10 more cookies fly to you.",
+"on": "cake",
+"n": 1,
+"brings": "far",
+"m": 10,
+"when": [
+"cake"
+],
+"then": [
+"cookie:10"
+],
+"hard": false
+},
+"milk": {
+"name": "Glass of Milk",
+"rank": 0,
+"icon": "e_milk",
+"text": "When you eat the cupcake, you run fast for 8 seconds.",
+"on": "cake",
+"n": 1,
+"brings": "shoes",
+"m": 8,
+"when": [
+"cake"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"pizza": {
+"name": "Pizza Party",
+"rank": 2,
+"icon": "e_pizza",
+"text": "When you eat the cupcake, all monsters go home!",
+"on": "cake",
+"n": 1,
+"brings": "homeall",
+"m": 0,
+"when": [
+"cake"
+],
+"then": [
+"m",
+"m",
+"home"
+],
+"hard": false
+},
+"soup": {
+"name": "Hot Soup",
+"rank": 1,
+"icon": "e_pot",
+"text": "When you eat the cupcake, you get a heart back.",
+"on": "cake",
+"n": 1,
+"brings": "heart",
+"m": 0,
+"when": [
+"cake"
+],
+"then": [
+"heart"
+],
+"hard": true
+},
+"train": {
+"name": "Train Ticket",
+"rank": 0,
+"icon": "e_train",
+"text": "When you use the tunnel, you run fast for 3 seconds.",
+"on": "tunnel",
+"n": 1,
+"brings": "shoes",
+"m": 3,
+"when": [
+"tunnel"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"door": {
+"name": "Magic Door",
+"rank": 0,
+"icon": "e_door",
+"text": "When you use the tunnel, the monsters run away for 3 seconds.",
+"on": "tunnel",
+"n": 1,
+"brings": "scare",
+"m": 3,
+"when": [
+"tunnel"
+],
+"then": [
+"scare"
+],
+"hard": false
+},
+"bridge": {
+"name": "Long Bridge",
+"rank": 0,
+"icon": "e_bridge",
+"text": "When you use the tunnel, 3 more cookies fly to you.",
+"on": "tunnel",
+"n": 1,
+"brings": "far",
+"m": 3,
+"when": [
+"tunnel"
+],
+"then": [
+"cookie:3"
+],
+"hard": false
+},
+"car": {
+"name": "Race Car",
+"rank": 0,
+"icon": "e_car",
+"text": "After 8 steps straight ahead, you run fast for 2 seconds.",
+"on": "run",
+"n": 8,
+"brings": "shoes",
+"m": 2,
+"when": [
+"straight:8"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"bike": {
+"name": "Bike Ride",
+"rank": 0,
+"icon": "e_bike",
+"text": "After 10 steps straight ahead, 3 more cookies fly to you.",
+"on": "run",
+"n": 10,
+"brings": "far",
+"m": 3,
+"when": [
+"straight:10"
+],
+"then": [
+"cookie:3"
+],
+"hard": false
+},
+"kite": {
+"name": "Kite",
+"rank": 1,
+"icon": "e_kite",
+"text": "After 12 steps straight ahead, you are a star for 2 seconds!",
+"on": "run",
+"n": 12,
+"brings": "star",
+"m": 2,
+"when": [
+"straight:12"
+],
+"then": [
+"@star"
+],
+"hard": false
+},
+"wheel": {
+"name": "Steering Wheel",
+"rank": 0,
+"icon": "e_wheel",
+"text": "Every 12 corners, 2 more cookies fly to you.",
+"on": "turn",
+"n": 12,
+"brings": "far",
+"m": 2,
+"when": [
+"corner:12"
+],
+"then": [
+"cookie:2"
+],
+"hard": false
+},
+"ballet": {
+"name": "Twirl Dress",
+"rank": 0,
+"icon": "e_dress",
+"text": "Every 15 corners, you run fast for 4 seconds.",
+"on": "turn",
+"n": 15,
+"brings": "shoes",
+"m": 4,
+"when": [
+"corner:15"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"snake": {
+"name": "Wiggly Snake",
+"rank": 0,
+"icon": "e_snake",
+"text": "Every 20 corners, the monsters run away for 3 seconds.",
+"on": "turn",
+"n": 20,
+"brings": "scare",
+"m": 3,
+"when": [
+"corner:20"
+],
+"then": [
+"scare"
+],
+"hard": false
+},
+"spider": {
+"name": "Spider Web",
+"rank": 0,
+"icon": "e_spider",
+"text": "Every 18 corners, the closest monster freezes for 5 seconds.",
+"on": "turn",
+"n": 18,
+"brings": "ice1",
+"m": 5,
+"when": [
+"corner:18"
+],
+"then": [
+"ice"
+],
+"hard": false
+},
+"rain": {
+"name": "Rain Cloud",
+"rank": 0,
+"icon": "e_rain",
+"text": "Every 12 seconds, 3 more cookies fly to you.",
+"on": "tick",
+"n": 12,
+"brings": "far",
+"m": 3,
+"when": [
+"clock:12"
+],
+"then": [
+"cookie:3"
+],
+"hard": false
+},
+"sprayer": {
+"name": "Sprinkler",
+"rank": 0,
+"icon": "e_sprayer",
+"text": "Every 20 seconds, the monsters are slow for 5 seconds.",
+"on": "tick",
+"n": 20,
+"brings": "slow",
+"m": 5,
+"when": [
+"clock:20"
+],
+"then": [
+"m",
+"snail"
+],
+"hard": false
+},
+"bird": {
+"name": "Early Bird",
+"rank": 0,
+"icon": "e_bird",
+"text": "Every 20 seconds, a new present comes.",
+"on": "tick",
+"n": 20,
+"brings": "drop",
+"m": 0,
+"when": [
+"clock:20"
+],
+"then": [
+"gift"
+],
+"hard": false
+},
+"lamp": {
+"name": "Sunny Day",
+"rank": 0,
+"icon": "e_sun",
+"text": "Every 20 seconds, the closest monster freezes for 4 seconds.",
+"on": "tick",
+"n": 20,
+"brings": "ice1",
+"m": 4,
+"when": [
+"clock:20"
+],
+"then": [
+"ice"
+],
+"hard": false
+},
+"bubbles": {
+"name": "Octopus Bubbles",
+"rank": 1,
+"icon": "e_octopus",
+"text": "Every 35 seconds, you get a bubble.",
+"on": "tick",
+"n": 35,
+"brings": "bubble",
+"m": 0,
+"when": [
+"clock:35"
+],
+"then": [
+"@bubble"
+],
+"hard": false
+},
+"rooster": {
+"name": "Loud Rooster",
+"rank": 0,
+"icon": "e_rooster",
+"text": "Every 18 seconds, the monsters run away for 2 seconds.",
+"on": "tick",
+"n": 18,
+"brings": "scare",
+"m": 2,
+"when": [
+"clock:18"
+],
+"then": [
+"scare"
+],
+"hard": false
+},
+"whistle": {
+"name": "Whistle",
+"rank": 0,
+"icon": "e_flute",
+"text": "When a monster is close, the monsters run away for 2 seconds.",
+"on": "near",
+"n": 12,
+"brings": "scare",
+"m": 2,
+"when": [
+"near"
+],
+"then": [
+"scare"
+],
+"hard": false
+},
+"banana": {
+"name": "Banana Peel",
+"rank": 0,
+"icon": "e_banana",
+"text": "When a monster is close, the closest monster freezes for 3 seconds.",
+"on": "near",
+"n": 14,
+"brings": "ice1",
+"m": 3,
+"when": [
+"near"
+],
+"then": [
+"ice"
+],
+"hard": false
+},
+"horse": {
+"name": "Fast Horse",
+"rank": 0,
+"icon": "e_horse",
+"text": "When a monster is close, you run fast for 2 seconds.",
+"on": "near",
+"n": 10,
+"brings": "shoes",
+"m": 2,
+"when": [
+"near"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"umbrella": {
+"name": "Umbrella",
+"rank": 1,
+"icon": "e_umbrella",
+"text": "When a monster is close, you get a bubble.",
+"on": "near",
+"n": 30,
+"brings": "bubble",
+"m": 0,
+"when": [
+"near"
+],
+"then": [
+"@bubble"
+],
+"hard": false
+},
+"hedgehog": {
+"name": "Hedgehog",
+"rank": 1,
+"icon": "e_hedgehog",
+"text": "When a monster is close, the closest monster goes home.",
+"on": "near",
+"n": 20,
+"brings": "home1",
+"m": 0,
+"when": [
+"near"
+],
+"then": [
+"m",
+"home"
+],
+"hard": false
+},
+"owl": {
+"name": "Quiet Owl",
+"rank": 1,
+"icon": "e_owl",
+"text": "When a monster is close, nobody can see you for 3 seconds.",
+"on": "near",
+"n": 16,
+"brings": "ghost",
+"m": 3,
+"when": [
+"near"
+],
+"then": [
+"@ghost"
+],
+"hard": false
+},
+"egg": {
+"name": "Good Breakfast",
+"rank": 2,
+"icon": "e_egg",
+"text": "At the start of every maze, you are a star for 8 seconds!",
+"on": "start",
+"n": 1,
+"brings": "star",
+"m": 8,
+"when": [
+"flag"
+],
+"then": [
+"@star"
+],
+"hard": false
+},
+"coat": {
+"name": "Raincoat",
+"rank": 0,
+"icon": "e_raincoat",
+"text": "At the start of every maze, you get a bubble.",
+"on": "start",
+"n": 1,
+"brings": "bubble",
+"m": 0,
+"when": [
+"flag"
+],
+"then": [
+"@bubble"
+],
+"hard": false
+},
+"sock": {
+"name": "Lucky Socks",
+"rank": 0,
+"icon": "e_sock",
+"text": "At the start of every maze, you run fast for 12 seconds.",
+"on": "start",
+"n": 1,
+"brings": "shoes",
+"m": 12,
+"when": [
+"flag"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"rake": {
+"name": "Head Start",
+"rank": 0,
+"icon": "e_flag",
+"text": "At the start of every maze, 12 more cookies fly to you.",
+"on": "start",
+"n": 1,
+"brings": "far",
+"m": 12,
+"when": [
+"flag"
+],
+"then": [
+"cookie:12"
+],
+"hard": false
+},
+"sled": {
+"name": "Snow Day",
+"rank": 2,
+"icon": "e_sled",
+"text": "At the start of every maze, all monsters freeze for 8 seconds!",
+"on": "start",
+"n": 1,
+"brings": "snow",
+"m": 8,
+"when": [
+"flag"
+],
+"then": [
+"@snow"
+],
+"hard": false
+},
+"basket": {
+"name": "Picnic Basket",
+"rank": 0,
+"icon": "e_basket",
+"text": "At the start of every maze, Jack brings you cookies for 10 seconds.",
+"on": "start",
+"n": 1,
+"brings": "jack",
+"m": 10,
+"when": [
+"flag"
+],
+"then": [
+"@jack"
+],
+"hard": false
+},
+"map": {
+"name": "Treasure Map",
+"rank": 0,
+"icon": "e_map",
+"text": "At the start of every maze, you get 500 points.",
+"on": "start",
+"n": 1,
+"brings": "pts",
+"m": 500,
+"when": [
+"flag"
+],
+"then": [
+"star:500"
+],
+"hard": false
+},
+"magic": {
+"name": "Magic Wand",
+"rank": 1,
+"icon": "hat_wizard",
+"text": "At the start of every maze, nobody can see you for 10 seconds.",
+"on": "start",
+"n": 1,
+"brings": "ghost",
+"m": 10,
+"when": [
+"flag"
+],
+"then": [
+"@ghost"
+],
+"hard": false
+},
+"race": {
+"name": "Home Stretch",
+"rank": 0,
+"icon": "sticker_trophy",
+"text": "When only 15 cookies are left, you run fast for 15 seconds.",
+"on": "last",
+"n": 15,
+"brings": "shoes",
+"m": 15,
+"when": [
+"left:15"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"pan": {
+"name": "Last Pancakes",
+"rank": 0,
+"icon": "e_pancake",
+"text": "When only 10 cookies are left, 5 more cookies fly to you.",
+"on": "last",
+"n": 10,
+"brings": "far",
+"m": 5,
+"when": [
+"left:10"
+],
+"then": [
+"cookie:5"
+],
+"hard": false
+},
+"fire": {
+"name": "Big Finish",
+"rank": 1,
+"icon": "e_light",
+"text": "When only 15 cookies are left, you are a star for 8 seconds!",
+"on": "last",
+"n": 15,
+"brings": "star",
+"m": 8,
+"when": [
+"left:15"
+],
+"then": [
+"@star"
+],
+"hard": false
+},
+"pie": {
+"name": "Dessert",
+"rank": 0,
+"icon": "e_pie",
+"text": "When only 10 cookies are left, you get 500 points.",
+"on": "last",
+"n": 10,
+"brings": "pts",
+"m": 500,
+"when": [
+"left:10"
+],
+"then": [
+"star:500"
+],
+"hard": false
+},
+"pin": {
+"name": "Pop!",
+"rank": 0,
+"icon": "e_pin",
+"text": "When your bubble pops, you eat the cookies all around you!",
+"on": "saved",
+"n": 1,
+"brings": "ring",
+"m": 3,
+"when": [
+"pop"
+],
+"then": [
+"around"
+],
+"hard": false
+},
+"kangaroo": {
+"name": "Kangaroo",
+"rank": 0,
+"icon": "e_kangaroo",
+"text": "When your bubble pops, the monsters run away for 4 seconds.",
+"on": "saved",
+"n": 1,
+"brings": "scare",
+"m": 4,
+"when": [
+"pop"
+],
+"then": [
+"scare"
+],
+"hard": false
+},
+"bee": {
+"name": "Busy Bee",
+"rank": 0,
+"icon": "e_bee",
+"text": "When your bubble pops, you run fast for 6 seconds.",
+"on": "saved",
+"n": 1,
+"brings": "shoes",
+"m": 6,
+"when": [
+"pop"
+],
+"then": [
+"@shoes"
+],
+"hard": false
+},
+"teddy": {
+"name": "Teddy Hug",
+"rank": 0,
+"icon": "e_teddy",
+"text": "After a monster catches you, you get a bubble.",
+"on": "caught",
+"n": 1,
+"brings": "bubble",
+"m": 0,
+"when": [
+"caught"
+],
+"then": [
+"@bubble"
+],
+"hard": false
+},
+"lion": {
+"name": "Lion Roar",
+"rank": 2,
+"icon": "e_lion",
+"text": "After a monster catches you, you are a star for 6 seconds!",
+"on": "caught",
+"n": 1,
+"brings": "star",
+"m": 6,
+"when": [
+"caught"
+],
+"then": [
+"@star"
+],
+"hard": false
+},
+"taxi": {
+"name": "Taxi Home",
+"rank": 0,
+"icon": "e_taxi",
+"text": "After a monster catches you, 8 more cookies fly to you.",
+"on": "caught",
+"n": 1,
+"brings": "far",
+"m": 8,
+"when": [
+"caught"
+],
+"then": [
+"cookie:8"
+],
+"hard": false
+},
+"shop": {
+"name": "Pay Day",
+"rank": 0,
+"icon": "e_mail",
+"text": "After every maze, you get 1000 points.",
+"on": "win",
+"n": 1,
+"brings": "pts",
+"m": 1000,
+"when": [
+"cup"
+],
+"then": [
+"star:1000"
+],
+"hard": false
+},
+"apple": {
+"name": "An Apple a Day",
+"rank": 1,
+"icon": "e_apple",
+"text": "Every 3 mazes, you get a heart back.",
+"on": "win",
+"n": 3,
+"brings": "heart",
+"m": 0,
+"when": [
+"cup:3"
+],
+"then": [
+"heart"
+],
+"hard": true
+}
+}

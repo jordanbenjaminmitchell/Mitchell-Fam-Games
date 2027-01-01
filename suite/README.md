@@ -1,11 +1,11 @@
-# Siren City & Friends · 1.0
+# Siren City & Friends · 1.1
 
 By Mitchell Fam Games.
 
 <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk"><img src="docs/get-android.png" alt="Get it for Android" width="360"></a> <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe"><img src="docs/get-windows.png" alt="Get it for Windows" width="360"></a>
 
-- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk) (282 MB, Android 7 or newer). This is *Siren City & Friends* 1.0. It installs over the old *Mitchellaneous Games* app and keeps your saved games.
-- **Windows:** [download the EXE](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe) (367 MB, one file, nothing to install). This is *Siren City & Friends* 1.0. If Windows asks, choose More info, then Run anyway.
+- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk) (282 MB, Android 7 or newer). This is *Siren City & Friends* 1.0. Version 1.1 with the new Munch Maze is next. It installs over the old *Mitchellaneous Games* app and keeps your saved games.
+- **Windows:** [download the EXE](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe) (367 MB, one file, nothing to install). This is *Siren City & Friends* 1.1. If Windows asks, choose More info, then Run anyway.
 
 I made this for my boys. I wanted them to be able to do some math, practice reading and drive a fire truck around town. Somewhere along the way I ended up making a pool roguelike too.
 
@@ -42,7 +42,7 @@ You can spend the whole time driving the mail truck around if you want. If you�
 
 Seven games on two floors. Each cabinet shows the family record and who holds it.
 
-- **Munch Maze** — Eat every cookie without getting caught. The maze changes every time. Easy lets you keep going and Hard gives you three hearts.
+- **Munch Maze** - Eat every cookie without getting caught. Pick one of three power-ups before every maze. There are 133 of them. The mazes get bigger, the monsters get faster and every fourth maze has a king. Easy lets you keep going and Hard gives you three hearts.
 - **[Blocky Blaster](docs/blocky-blaster.md)** — Clear rows and columns, fit two triangles into one square and pick stickers that change the rules. Play Kids Adventure, Score Attack, Cosmic Rush or Boss Rush.
 - **Moon Bounce** — Get from the ground to the Moon in as few jumps as possible. You’ll pass planes, weather balloons and the space station at their actual heights.
 - **Snowball Fight** — Build a pyramid of ten snowballs. You can throw them one at a time, but you can also just throw the whole pyramid.
@@ -124,6 +124,17 @@ godot --headless --fixed-fps 60 --script tests/test.gd
 `siren/tests`, `blocky/tests`, `pocket/tests` and `alchemy/tests` hold each game's own checks. For Android, install the matching export templates, set the Android SDK and Java paths, then export the Android preset. The Windows preset works the same way, and `FAM_PC=1 godot --headless -s tests/pc.gd` checks its keys and layout on any computer. Keep signing files outside the repository. See [credits](CREDITS.md).
 
 ## Version history
+
+**1.1:** Munch Maze is a roguelite.
+- **Pick a card before every maze.** There are 133 power-ups, and each one is a picture first: when this happens, you get that. The voice reads them too. Every 10 cookies, 2 more fly to you. When your bubble pops, the monsters run away. A duck comes along and eats cookies. They all add up until the end of the run.
+- **12 mazes in a run, and they grow.** The first one is small and has 2 monsters on the easy way, 3 on the hard one. The last one is almost three times as big, with up to 8 monsters on hard, and the monsters are faster. Some of them dash, and some hop right over the bushes.
+- **Kings** live in mazes 4, 8 and 12. Get a star and bonk one three times. The next pick always has a golden card.
+- **Six new presents** come with their cards: the rocket, the bell, sticky jam, the ghost, the gem and the rainbow.
+- **The easy way still can not be lost,** and the monsters slow down when somebody is caught again and again. Hard has three hearts, and every second maze gives one back.
+- A run waits until you come back, and My cards keeps every card you ever picked.
+
+| ![Pick a card](docs/munch-cards.png) | ![A king](docs/munch-maze.png) |
+|---|---|
 
 **1.0:** a new name, and two arcade games grown into full games.
 - **Siren City & Friends** is the new name, by Mitchell Fam Games. The saved games stay where they are.

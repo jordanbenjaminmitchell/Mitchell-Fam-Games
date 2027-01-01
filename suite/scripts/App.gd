@@ -399,6 +399,7 @@ func _notification(what: int) -> void:
 		"room", "fair": open.call_deferred("town")
 		"music", "color": if not screen.step_back(): open.call_deferred("menu")
 		"welcome": if PC: screen.back.call_deferred()
+		"maze" when screen.page != "": screen.show_page.call_deferred("")
 		"town" when PC and screen.state != "walk" and screen.state != "gift":
 			# Esc closes what is open in town first
 			screen.state = "walk"
