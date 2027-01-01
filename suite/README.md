@@ -1,34 +1,76 @@
-<img src="docs/fam-logo.png" alt="Mitchellaneous Games logo" width="160">
+# Mitchellaneous Games · 2.21.0
 
-# Mitchellaneous Games
+I made this for my boys. I wanted them to be able to do some math, practice reading and drive a fire truck around town. Somewhere along the way I ended up making a pool roguelike too.
 
-Games for young kids in one app: ABC 123 Journey, Blocky Blaster, Siren City, Moon Bounce and an arcade. One home screen, one set of players, one star wallet, and one town that the whole family builds and helps.
+Everything works offline. No ads, accounts, tracking or in-app purchases.
 
-**[Download the Android APK](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.apk)** for 64-bit phones and tablets with Android 7 or newer.
+**[Android APK](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.apk)** · **[Windows download](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.exe)**
 
-**[Download for Windows](https://github.com/jordanbenjaminmitchell/NumberRun/raw/apk/MitchellaneousGames.exe)** (353 MB): the whole game in one file for 64-bit Windows, with nothing to install. It is not signed, so Windows may ask first: choose More info, then Run anyway. Esc goes back and F11 changes between full screen and a window. The arrow keys or WASD drive in Siren City, steer in Moon Bounce and walk in Our Town, and the space bar is the big button. In the settings of Siren City the mouse can drive too. Stars are kept on each device separately.
+The app shows up as *Mitchellaneous Games* on your device.
 
-![Home screen](docs/fam-home.png)
+## Siren City and Friends
 
-| | |
-|---|---|
-| **[ABC 123 Journey](docs/abc-123-journey.md):** you are the number. Add, take away, tell time, multiply, trade blocks, act out stories, sound out words and read books, with 420 levels on sixteen maps. | ![ABC 123 Journey](docs/menu.png) |
-| **[Blocky Blaster](docs/blocky-blaster.md):** fit wooden pieces together to clear rows and columns, and collect stickers that change how you play. The phone turns upright for this one. | ![Blocky Blaster](docs/fam-blocky.png) |
-| **[Siren City](docs/siren-city.md):** drive 25 vehicles around a toy town, answer rescue calls, visit the Moon, dinosaurs and Siren Bay, and build your own Super-Truck. | ![Siren City](docs/fam-siren.png) |
-| **Moon Bounce:** bounce from the ground to the Moon, past real things at their real heights: a skyscraper, clouds, airplanes, a weather balloon, the northern lights and the space station. Eight helpers float by, a fall never ends the trip for good, and the record is the fewest jumps. Hard mode has three hearts. | ![Moon Bounce](docs/moon-bounce.png) |
-| **Arcade:** seven cabinets on two floors, each with the best score of the family and whose it is. Munch Maze, Blocky Blaster, Moon Bounce, the snowball fight, Big Number (reach 999,999,999 in the fewest blocks), Pocket Science and Alchemist Apprentice. Every cabinet is built like the game inside it. | ![Arcade](docs/arcade.png) |
-| **Our Town:** the Help button leads here. Three neighbors always need a hand, and every one of them asks for something in a game that fits the child. Stars put up houses, a fire station, a big wheel and more. Walk around, go inside, play in it together, and go to work at the bakery, the post office or the fire station. | ![Our Town](docs/our-town.png) |
+![Siren City](docs/fam-siren.png)
 
-## What they share
+You can spend the whole time driving the mail truck around if you want. If you’d rather take a call, you might end up chasing a fox who stole a box of donuts or brushing a hippo’s teeth.
 
-- **Players:** Liam and Ezra are on the list at every start, and there is room for two more. Up to four, each with a number or one of the crew as their face, and each with their own stars, stickers, paint jobs and saved games in all three.
-- **Stars:** every game pays into one wallet, and the ABC 123 Journey shop spends them.
-- **Music and voice:** switched once, for everything.
-- **Our Town:** built by everybody, with the stars from all three games.
-- **Books:** six stories that are read out loud and star the player, thirteen little books that a child sounds out alone, and a mixed-up alphabet to put in order.
-- **Moving to a new phone:** one code in the grown-ups page brings a player and all three games.
+- **Rescues and construction** — Pick a vehicle and answer a call. [Here’s every call I put in the game, sorted by vehicle.](CALLS.md)
+- **Free Drive** — Drive from inside the cab, get muddy, go through the car wash and immediately find another puddle.
+- **Build Truck and Paint** — Build a Super-Truck and paint it one part at a time.
+- **Dino Park** — Collect berries, wake the dinosaurs, find eggs, lead a parade, visit the geyser, uncover a fossil, help the jeep and follow footprints.
+- **The Moon** — Collect stars, launch a rocket, help with a satellite, find the mice, deliver mail, meet aliens, collect crystals and tow a vehicle.
+- **Siren Bay** — Fight a fire, clean up the water, toss a life ring, hunt for treasure, tow a boat, feed dolphins, deliver mail and run the slalom.
+- **Drive Train** — Pick up passengers, haul cargo, collect stars and blow the whistle to get ducklings off the track.
 
-There are no ads, accounts or tracking, and nothing to buy with money. Everything works offline.
+[**Math and Reading Rescues**](docs/siren-city.md) each have six jobs with six levels per job. My favorite part of Find the House is that I took away the arrow. You actually have to read the house numbers.
+
+| Math | Reading |
+| --- | --- |
+| Find the House | Letter Balloons |
+| Put Out the Fire | Word Mail |
+| Load the Truck | Sort the Words |
+| Give a Ride | Build a Word |
+| Climb to the Cat | Word Bus |
+| Mail on Time | Story Time |
+
+## The arcade
+
+![The arcade](docs/arcade.png)
+
+Seven games on two floors. Each cabinet shows the family record and who holds it.
+
+- **Munch Maze** — Eat every cookie without getting caught. The maze changes every time. Easy lets you keep going and Hard gives you three hearts.
+- **[Blocky Blaster](docs/blocky-blaster.md)** — Clear rows and columns, fit two triangles into one square and pick stickers that change the rules. Play Kids Adventure, Score Attack, Cosmic Rush or Boss Rush.
+- **Moon Bounce** — Get from the ground to the Moon in as few jumps as possible. You’ll pass planes, weather balloons and the space station at their actual heights.
+- **Snowball Fight** — Build a pyramid of ten snowballs. You can throw them one at a time, but you can also just throw the whole pyramid.
+- **Big Number** — Pick between adding and multiplying to reach 999,999,999 in the fewest blocks. The bigger number on the block isn’t always the better choice.
+- **Pocket Science** — It’s pool, except your chalk has to last nine tables. Try a bank shot, set up a combo or drop a portal in the middle of a shot.
+- **Alchemist Apprentice** — Brew potions and defend your tower for nine nights. Full ends the run if the tower falls. Easy lets you retry the night. In No Rush, enemies only move when you do.
+
+## [ABC 123 Journey](docs/abc-123-journey.md)
+
+In the running levels you’re the number. If you’re a 7 and the gate says 10, you need to figure out which blocks to hit and which ones to jump over. There are 420 levels across 16 maps.
+
+- **Reading** — Match letters on Alphabet Train, write them in the sand, launch Rhyme Rockets, drum syllables, bake words, catch sight words and put stories in order.
+- **Numbers** — Count, add, subtract, trade tens and hundreds, work through story problems, build equal groups and practice multiplication. There’s also a crocodile who eats the bigger number.
+- **Shapes and Measure** — Read clocks, fold fractions, measure and pour, make graphs, build shapes and solve Shape Detective clues.
+- **Puzzles** — Balance a scale, stack blocks up to a flag or launch numbers out of a cannon.
+- **Play** — Try Today’s Journey, Battle, Big Number or Add It Up. Build your own level, race someone on the same screen or work together as one number.
+
+## Our Town
+
+Everyone helps build the same town. Tap **Help** to see what the neighbors need.
+
+- Work at the bakery, the post office or the fire station.
+- Visit the seasonal fair, dress a snowman, plant a garden or fill a pitcher.
+- Go inside the houses and play together on the same screen.
+- From home, open **Books** for stories or **Make** to play music, color, paint and build levels.
+
+![Our Town](docs/our-town.png)
+
+## Players and saves
+
+Up to four players can keep their own progress, stickers, paint jobs and stars. The grown-ups page has a transfer code for moving a player to another device.
 
 ## Names
 
@@ -78,7 +120,7 @@ godot --headless --fixed-fps 60 --script tests/test.gd
 
 `siren/tests`, `blocky/tests`, `pocket/tests` and `alchemy/tests` hold each game's own checks. For Android, install the matching export templates, set the Android SDK and Java paths, then export the Android preset. The Windows preset works the same way, and `FAM_PC=1 godot --headless -s tests/pc.gd` checks its keys and layout on any computer. Keep signing files outside the repository. See [credits](CREDITS.md).
 
-## What's new
+## Version history
 
 **2.21.0:** 45 new things to do at a rescue, a bigger snowball fight, and a roguelite Alchemist Apprentice.
 - **45 new things to do at a rescue in Siren City, 66 in all.** There were 21. 35 of them are brand new calls, and 10 old calls got a better job. The ambulance weaves through traffic, brushes a hippo's teeth and pulls prickles out of a lion's paw. The police car chases a fox with a box of donuts, clears a traffic jam and pulls down a runaway balloon. The fire truck catches jumping animals in a bouncy net, plays the firehouse bells and gets a bath. The bulldozer rolls a snowman, the crane swings a wrecking ball, the excavator digs up a dinosaur, the mail truck sorts, stamps and throws newspapers, the dump truck hauls pumpkins, and the tow truck changes a tire. None of them has a clock, and none can be lost.
