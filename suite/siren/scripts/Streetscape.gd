@@ -3,7 +3,7 @@ const PaperMat = preload("res://siren/scripts/PaperMat.gd")
 
 ## Siren City - Milestone 4: Living Streetscape & 16 Detailed Roadside/Biome Props
 ## All static geometry is MultiMesh-batched for ultra-fast mobile rendering,
-## paired with working 3D intersection traffic lights (obeyed by AI traffic),
+## paired with working 3D intersection traffic lights (obeyed by traffic),
 ## dusk-glowing cast-iron streetlamps with night light pools, and animated water/balloons.
 
 var toys = preload("res://siren/scripts/Toys.gd").new()
