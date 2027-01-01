@@ -1,6 +1,6 @@
 class_name AutoPlayer
 extends RefCounted
-## A competent pool AI built on the real sim: enumerates clear pots, tests the
+## A pool auto-player built on the real sim: enumerates clear pots, tests the
 ## best few with lookahead simulations and picks the highest expected score.
 ## Used by the balance bot, the end-to-end tests and the title-screen demo.
 
