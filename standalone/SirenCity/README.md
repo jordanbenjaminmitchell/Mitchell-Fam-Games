@@ -1,8 +1,16 @@
-# Siren City
+# Siren City · Standalone
 
 **[Download the latest Siren City for Android (ARM64 APK) and source](https://github.com/jordanbenjaminmitchell/SirenCity/releases/latest)** · [All releases](https://github.com/jordanbenjaminmitchell/SirenCity/releases)
 
-Pick one of 25 vehicles and head out into town. Kids can answer a call, work on a construction site, or spend the afternoon delivering mail. Turn on the siren and watch traffic pull over as people wave from the sidewalk.
+I made this one for my kids to drive around in. You can answer calls, work construction, fly a helicopter or just take the mail truck out for a spin.
+
+- **Siren Grand Prix** — Pick a racer, grab power-ups and take on the other drivers. Watch for the boss races on the third and sixth tracks.
+- **Rescues and construction** — Pick the truck that can do the job, then drive to the call.
+- **Free Drive** — Explore town, try the sirens and see who pulls over.
+- **Dinos, Moon, Boats and Drive Train** — Leave the roads behind and work on the sticker book.
+- **Build Truck and Paint** — Put together a truck and pick its colors.
+
+For Math Rescues, Reading Rescues and the arcade, open the [family app](../../suite/).
 
 ![Siren City garage](docs/garage.png)
 
@@ -57,7 +65,7 @@ Your custom name stays on the device. The offline dispatcher uses “Captain” 
 
 ## Build
 
-Open project.godot with Godot 4.8. For Android, install matching export templates and configure the Android SDK and Java paths. The signed ARM64 release uses package com.emergencydispatch.heroes. Keep private signing files outside the repository. To build a local debug APK with the Android preset, run these commands from the repository root.
+Open project.godot with Godot 4.8. For Android, install matching export templates and configure the Android SDK and Java paths. The signed ARM64 release uses package com.emergencydispatch.heroes. Keep private signing files outside the repository. To build a local debug APK with the Android preset, run these commands from the project folder.
 
 ```sh
 godot --headless --import
@@ -69,7 +77,7 @@ The included audio is ready to use. To rebuild the 24 ground-vehicle loops, inst
 
 ### Android releases
 
-Update both `version/name` and `version/code` in `export_presets.cfg` on `main`. The release workflow checks the game, signs the build, and publishes the APK and source. You can rerun it manually for an unpublished version. Keep the signing credentials in GitHub Actions secrets.
+The original repository handles signed releases. The workflow in this folder is included for reference and does not run from this subdirectory.
 
 ## Credits
 
