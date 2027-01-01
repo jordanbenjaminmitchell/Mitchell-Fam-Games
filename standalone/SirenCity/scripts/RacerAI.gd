@@ -1,6 +1,6 @@
 extends Node3D
 
-## Siren City 4.0 — Siren Grand Prix AI Racer
+## Siren City 4.0 — Siren Grand Prix Racer
 ## Follows closed track waypoints with smooth lane offsets, dynamic kid-friendly
 ## rubber-banding, banking turns, wheel/rotor animation, and full item/boss status hooks!
 
