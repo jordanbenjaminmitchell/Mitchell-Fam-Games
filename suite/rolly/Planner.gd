@@ -58,12 +58,10 @@ static func stretch(seed_: int, s: int, track: String, extra: bool, first: bool)
 			10: b.holes = [hole(L, 190 if s == 7 else 160)]
 		fill(r, b, s, l, track)
 		# The two ways out of a quiet floor come together again under it
-		# A chute under it leads to the middle, where there is a side for each hole
 		if l in [1, 4]: at = [L + r.randf_range(-76, 76) if not (first and s == 0) else L]
 		elif b.quiet: at = [130.0 if r.randf() < 0.5 else 510.0]
 		else: at = b.holes.filter(func(h): return not h.st).map(func(h): return h.x)
 		b.out = at.duplicate()
-		b.chute = l in [1, 4] or b.quiet
 		out.append(b)
 	return out
 

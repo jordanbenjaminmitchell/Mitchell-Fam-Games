@@ -352,6 +352,33 @@ func physics() -> void:
 			top = maxf(top, tr.high)
 		check(top > 90 and top < 480 and tr.high == 0 and tr.n == 12, "%s jumps %.0f high" % [m[1], top])
 	check(made.galaxy > made.rolly and made.rolly > made.steel and made.steel > made.gold, "every marble falls its own way, %s" % made)
+	# Through every kind of hole he goes on the way he was going, and nothing takes him back to the middle
+	for s in 12: for f in range(0, 79): for way in [-1.0, 1.0]:
+		var tr = trip(s)
+		tr.start()
+		tr.n = f
+		tr.reset_floor()
+		var b: Dictionary = tr.now()
+		for h in b.holes:
+			tr.n = f
+			tr.reset_floor()
+			tr.state = "roll"
+			tr.x = h.x - way * (h.w / 2 - 20)
+			tr.vx = way * 260
+			tr.target = h.x
+			tr.drop(2 if h.st else 1, "double" if h.st else "hole", h.x, h.w / 2 - 18)
+			var last: float = tr.x
+			var back := 0.0
+			var wall := false
+			for i in 200:
+				if tr.state != "fall" or tr.n != f: break
+				tr.step(1 / 60.0)
+				if tr.n != f: break  # down
+				wall = wall or tr.x <= 32 or tr.x >= 608
+				if not wall: back = maxf(back, (last - tr.x) * way)
+				last = tr.x
+			check(back < 0.5 and (wall or (last - h.x) * way > 0), "goes on from floor %d, back %.1f, at %.0f from %.0f" % [f + 1, back, last, h.x])
+			if tr.state == "roll" and not wall: check(tr.vx * way > 60, "and rolls on below floor %d, %.0f" % [f + 1, tr.vx])
 	# Over a small one, down on a head, and over a hole
 	var tr = trip(9)
 	tr.start()

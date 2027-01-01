@@ -56,6 +56,7 @@ var since := 0.0               # since he landed
 var target := -1.0             # where the finger is
 var keys := 0.0
 var moved := false
+var coast := false             # he came down with speed, and rolls on until somebody steers
 var hold := 0.0
 var slow := 0.0
 var slow_by := 0.0
@@ -145,12 +146,13 @@ func step(d: float) -> void:
 	since += d
 	var b := now()
 	var was := x
-	# Puzzle and quiet floors roll him to the middle first, and wait for a new finger
-	if b.quiet and not fl.has("cradle"):
-		x = move_toward(x, 320, d * 420)
+	# At a puzzle he needs to stand between the two answers, or one would be in the way of the other. Only just, not in the middle
+	if quiz() and not fl.has("cradle"):
+		var to := clampf(x, b.holes[0].x + b.holes[0].w / 2 + 14, b.holes[1].x - b.holes[1].w / 2 - 14)
+		x = move_toward(x, to, d * 420)
 		rolled += x - was
 		vx = 0
-		if x == 320: fl.cradle = 1
+		if x == to: fl.cradle = 1
 		return
 	var go := 0.0
 	if target >= 0: go = clampf((target - x) * 8.0, -top_speed(), top_speed())
@@ -158,11 +160,13 @@ func step(d: float) -> void:
 	if quiz() and not solved: go = 0
 	if go != 0 and absf(go) > 20: moved = true
 	var ground := high <= 0
+	if go != 0: coast = false
 	var rate := 1500.0 * (1 + val("zip", 0.25, 0.5))
 	if signf(go) != signf(vx) and absf(vx) > 20: rate = 2100.0 * (1 + val("brakes", 0.4, 0.8))
 	elif absf(go) < absf(vx): rate = 1900.0 * (1 + val("brakes", 0.4, 0.8))
 	for q in b.slick: if x > q[0] and x < q[1] and not boss(): rate *= 0.4
 	if not ground: rate = 620.0
+	elif coast: rate = 170.0
 	var old := vx
 	# In the air he keeps his speed, unless somebody steers
 	if ground or go != 0: vx = move_toward(vx, go, rate * d)
@@ -217,7 +221,7 @@ func spring() -> void:
 
 ## He can hop over small ones, boxes and holes, or come down on a head.
 func jump() -> bool:
-	if state != "roll" or high > 16 or now().quiet and not fl.has("cradle") or quiz() and not solved: return false
+	if state != "roll" or high > 16 or quiz() and not solved: return false
 	moved = true
 	up = HOP
 	high = maxf(high, 0.1)
@@ -407,13 +411,15 @@ func drop(many: int, how: String, hx: float, half := 34.0) -> void:
 			k -= 1
 			get_treat(q.k, false)
 	# He takes his speed along, so he falls in a curve
-	fall = {p = 0.0, n = many, how = how, hole = hx, half = half, y = 0.0, v = maxf(70, -up) if how in ["hole", "double"] else 430.0, press = pressure, chute = now().chute and how == "hole"}
+	fall = {p = 0.0, n = many, how = how, hole = hx, half = half, y = 0.0, v = maxf(70, -up) if how in ["hole", "double"] else 430.0, press = pressure}
+	# At least a bit to the side he was going to
+	if absf(vx) > 12: vx = signf(vx) * maxf(absf(vx), 120)
 	if how == "double": doubles += 1
 	state = "fall"
 	vx = clampf(vx, -330, 330)
 	high = 0
 	up = 0
-	target = -1 if now().quiet else target
+	target = -1
 	ev.call("drop", how)
 	charge(0.09 * many + (0.16 if how == "double" else 0.0) + (0.04 if quick else 0.0) if how in ["hole", "double"] else 0.0)
 
@@ -423,32 +429,21 @@ func falling(d: float) -> void:
 	fall.y += fall.v * d
 	var side := R * minf(size, 1.3)
 	var old := x
-	if fall.chute:
-		# The slide under a quiet floor leads to the middle
-		var q := clampf((fall.y - 20) / 240.0, 0, 1)
-		x = lerpf(x, lerpf(fall.hole, now().out[0], q * q * (3 - 2 * q)), minf(1, d * 14))
-		vx = clampf((x - old) / maxf(d, 0.001), -260, 260)
-	else:
-		# A finger can lean him a little
-		var go := 0.0
-		if target >= 0: go = clampf((target - x) * 5.0, -300, 300)
-		elif keys != 0: go = keys * 300
-		if go != 0: vx = move_toward(vx, go, 420 * d)
-		# Down through two holes, or down on the boss: the way is straight
-		var narrow: bool = fall.how == "double" and fall.y < 300 + SLAB + R or boss()
-		if narrow and fall.y > SLAB: vx = lerpf(vx, (fall.hole - x) * 7, 1 - exp(-d * 9))
-		x += vx * d
-		if x < side or x > WIDE - side:
-			if absf(vx) > 90: ev.call("tock")
-			x = clampf(x, side, WIDE - side)
-			vx *= -0.6
-		# The edges of the hole
-		for i in (2 if fall.how == "double" else 1):
-			if fall.y < i * 300 - 8 or fall.y > i * 300 + SLAB + R - 8: continue
-			# He slides along the edge until he is under it, and then flies on
-			if absf(x - fall.hole) > fall.half:
-				x = fall.hole + signf(x - fall.hole) * fall.half
-				vx *= 1 - 1.5 * d
+	# He goes on the way he was going. Nothing pulls him back.
+	# For two holes in a row, or a boss, he only drifts less, and goes on with all his speed after that
+	var go := vx
+	if fall.how == "double" and fall.y < 300 + SLAB + R: go = clampf(vx, -115, 115)
+	elif boss(): go = clampf(vx, -165, 165)
+	x += go * d
+	if boss(): x = clampf(x, minf(old, fall.hole - 84), maxf(old, fall.hole + 84))
+	if x < side or x > WIDE - side:
+		if absf(vx) > 90: ev.call("tock")
+		x = clampf(x, side, WIDE - side)
+		vx *= -0.6
+	# He slides along the edge of the hole until he is under it, and then flies on
+	for i in (2 if fall.how == "double" else 1):
+		if fall.y < i * 300 - 8 or fall.y > i * 300 + SLAB + R - 8: continue
+		x = clampf(x, fall.hole - fall.half, fall.hole + fall.half)
 	rolled += x - old + signf(vx) * 40 * d
 	for i in range(1, fall.n): if was < i * 300 and fall.y >= i * 300:
 		# Breaking through a floor slows him down
@@ -484,13 +479,14 @@ func land() -> void:
 		return
 	reset_floor()
 	state = "roll"
-	if not now().quiet:
-		vx = side * 0.85
+	if not quiz():
+		vx = side * 0.95
+		coast = true
 		up = v * made()[2]
 	ev.call("land", how)
 	if due.size(): return next_stop()
 	# Somebody who comes down right over the next hole goes straight on
-	if not now().quiet:
+	if not quiz():
 		up = -v * 0.7
 		if catch_hole(now(), x, true): return
 		up = v * made()[2]

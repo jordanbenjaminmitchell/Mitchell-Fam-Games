@@ -1,10 +1,10 @@
-# Siren City & Friends · 1.3
+# Siren City & Friends · 1.3.1
 
 By Mitchell Fam Games.
 
 <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk"><img src="docs/get-android.png" alt="Get it for Android" width="360"></a> <a href="https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe"><img src="docs/get-windows.png" alt="Get it for Windows" width="360"></a>
 
-- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk) (289 MB, Android 7 or newer). This is *Siren City & Friends* 1.3. It installs over the old *Mitchellaneous Games* app and keeps your saved games.
+- **Android:** [download the APK](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.apk) (289 MB, Android 7 or newer). This is *Siren City & Friends* 1.3.1. It installs over the old *Mitchellaneous Games* app and keeps your saved games.
 - **Windows:** [download the EXE](https://github.com/jordanbenjaminmitchell/Mitchell-Fam-Games/raw/apk/SirenCityAndFriends.exe) (373 MB, one file, nothing to install). This is *Siren City & Friends* 1.3. If Windows asks, choose More info, then Run anyway.
 
 I made this for my boys. I wanted them to be able to do some math, practice reading and drive a fire truck around town. Somewhere along the way I ended up making a pool roguelike too.
@@ -126,6 +126,8 @@ godot --headless --fixed-fps 60 --script tests/test.gd
 `siren/tests`, `blocky/tests`, `pocket/tests` and `alchemy/tests` hold each game's own checks. For Android, install the matching export templates, set the Android SDK and Java paths, then export the Android preset. The Windows preset works the same way, and `FAM_PC=1 godot --headless -s tests/pc.gd` checks its keys and layout on any computer. Keep signing files outside the repository. See [credits](CREDITS.md).
 
 ## Version history
+
+**1.3.1:** Rolly Boy goes on the way he falls. Nothing pulls him back to the middle, and he keeps rolling when he lands.
 
 **1.3:** Rolly Boy rolls, jumps and falls like a real marble.
 - **Swipe up to jump.** Hop over holes, boxes and baddies, or land on their heads. On a computer it is the up arrow.

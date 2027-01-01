@@ -20,6 +20,7 @@ var k := 0.75                  # how big the board is drawn
 var o := Vector2.ZERO
 var napping := false           # the phone was put away: wait for a finger
 var finger := false
+var grip := Vector2.INF        # where the finger was when he dropped. It steers again when it moves
 var pressed_new := true        # a finger that was down before a puzzle does not answer it
 var bits: Array = []           # {p, v, c, t, r}
 var words: Array = []          # {p, s, t}
@@ -47,6 +48,7 @@ var loop := AudioStreamPlayer.new()
 var cam := 660.0               # where the floor he is on is drawn
 var cam_n := 0
 var late := 0.0                # how far the picture is behind
+var place := Vector2.ZERO      # the finger right now
 var swipes := {}               # finger: where it was in the last moments, [[time, place], ...]
 var ghost: Array = []          # where he just was, for the ribbon
 var won: Array = []            # marbles that were won on this trip
@@ -198,6 +200,7 @@ func happened(what: String, d = null) -> void:
 		"drop":
 			play("plunk", rng.randf_range(0.95, 1.05))
 			ghost.clear()
+			if finger: grip = place
 			if quiz.size(): quiz = {}
 			if d == "double":
 				words.append({p = here(), s = "Double!", t = 0.0})
@@ -218,6 +221,12 @@ func happened(what: String, d = null) -> void:
 			burst(Vector2(616 if d > 0 else 24, ball_y()), 4, Color("fbf3e0"))
 		"land":
 			settle()
+			# A finger that is held farther on, the way he goes, still counts
+			if grip != Vector2.INF and absf(trip.vx) > 20:
+				var on: float = (grip.x - o.x) / k
+				if signf(on - trip.x) == signf(trip.vx) and absf(on - trip.x) > 60:
+					grip = Vector2.INF
+					steer(place)
 			play(LANDING[trip.now().s], rng.randf_range(0.94, 1.06))
 			burst(here() + Vector2(0, 20), 5, Color(Kit.LOOK[trip.now().s][4]))
 			landed()
@@ -442,6 +451,7 @@ func _gui_input(e: InputEvent) -> void:
 			if not finger and e.position.distance_to(smash_at()) < 78: return smash()
 			finger = true
 			swipes[0] = [[t, e.position]]
+			grip = Vector2.INF
 			pressed_new = true
 			steer(e.position)
 		else: let_go()
@@ -459,6 +469,10 @@ func swipe(who: int, p: Vector2) -> void:
 	swipes[who] = [[t, p]]
 	trip.jump()
 func steer(p: Vector2) -> void:
+	place = p
+	if grip != Vector2.INF:
+		if trip.state != "roll" or p.distance_to(grip) < 26 * k: return
+		grip = Vector2.INF
 	if pressed_new: trip.target = clampf((p.x - o.x) / k, 0, 640)
 func smash() -> void:
 	napping = false
@@ -508,7 +522,6 @@ func roll_on(track: String) -> void:
 		for s in [trip.n / 10, trip.n / 10 + 1]: trip.cache.erase(s)
 	Sound.tune(Kit.LOOK[trip.now().s][5])
 	boss_flat = 0
-	trip.x = trip.now().at[0]
 	trip.stop_done()
 	keep()
 	build.call_deferred()
@@ -772,16 +785,6 @@ func floor_(f: int, i: int) -> void:
 	var wood := Color(look[3])
 	var top := Color(look[4])
 	var dim := Color(1, 1, 1, 1.0 if i == 0 or trip.state == "fall" else 0.92)
-	# Chutes under the holes that lead to the middle
-	if b.chute and i == 0: for h in b.holes:
-		var a := Vector2(h.x, y + 30)
-		var z := Vector2(b.out[0], y + 250)
-		for side in [-1, 1]:
-			var line := PackedVector2Array()
-			for w in 11:
-				var q := w / 10.0
-				line.append(Vector2(lerpf(a.x, z.x, q * q * (3 - 2 * q)) + side * 42, lerpf(a.y, z.y, q)))
-			draw_polyline(line, Color(1, 1, 1, 0.35), 7, true)
 	# The dark of every hole, with a bright rim
 	for h in b.holes:
 		var hx: float = trip.hole_x(h)

@@ -148,7 +148,7 @@ func build_list() -> void:
 	var w := (size.x - 232 - 20) / cols - 8
 	for i in n:
 		var q: Array = KINDS[i]
-		var b := Btn.make(Rect2(228 + (i % cols) * (w + 8), 16 + (i / cols) * (h + 8), w, h), "", "", Color(q[2]), pick_kind.bind(q[0]))
+		var b := Btn.make(Rect2(228 + (i % cols) * (w + 8), 16 + (i / cols) * (h + 8), w, h), "", "", Color(q[2]), func(): if state == "list": pick_kind(q[0]))  # two fingers can open a picture at the same moment
 		b.picked = kind == q[0]
 		b.set_meta("read", q[1])
 		b.draw_more = func(on: Btn, c: Vector2):
